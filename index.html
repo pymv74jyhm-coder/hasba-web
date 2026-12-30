@@ -240,10 +240,12 @@ const num=s=>s.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(
 const RK={'جندي':44,'جندي أول':44,'عريف':46,'وكيل رقيب':48,'رقيب':50,'رقيب أول':50,'رئيس رقباء':52,'ملازم':44,'ملازم أول':44,'نقيب':48,'رائد':50,'مقدم':52,'عقيد':54,'عميد':56,'لواء':58};
 const sel=(id,l,a)=>`<label id="w_${id}">${l}<select id="s_${id}"><option value="">اختر</option>${a.map(x=>`<option>${x}</option>`).join('')}</select><small class="er" id="e_${id}"></small></label>`;
 const inp=(id,l,x='')=>`<label id="w_${id}">${l}<input id="s_${id}" ${x}><small class="er" id="e_${id}"></small></label>`;
-const date=(id,l)=>`<div id="w_${id}">${l} (هجري)<div class="d3">${['d:يوم:2','m:شهر:2','y:سنة:4'].map(p=>{const[k,n,z]=p.split(':');return`<input id="s_${id}${k}" placeholder="${n}" aria-label="${n}" inputmode="numeric" maxlength="${z}">`}).join('')}</div><small class="er" id="e_${id}"></small></div>`;
+const date=(id,l)=>`<div id="w_${id}">${l} (هجري أو ميلادي)<div class="d3">${['d:يوم:2','m:شهر:2','y:سنة:4'].map(p=>{const[k,n,z]=p.split(':');return`<input id="s_${id}${k}" placeholder="${n}" aria-label="${n}" inputmode="numeric" maxlength="${z}">`}).join('')}</div><small class="er" id="e_${id}"></small></div>`;
 $('f').innerHTML=sel('job','جهة العمل',['مدني حكومي','مدني خاص','عسكري','متقاعد'])+inp('name','📝 الاسم','class="tx"')+date('b','💯 تاريخ الميلاد')+date('h','💯 تاريخ التعيين')+sel('rank','🛂 الرتبة',Object.keys(RK))+inp('net','💰 الراتب النازل بالحساب','inputmode="decimal"')+inp('base','💰 الراتب الأساسي','inputmode="decimal"')+sel('bank','🏦 البنك المودع للراتب',['الراجحي','الأهلي','الفرنسي','الإنماء','العربي','الجزيرة','ساب','الاستثمار','أخرى'])+inp('other','اسم البنك','class="tx"')+sel('sak','🔹 دعم سكني',['مدعوم','غير مدعوم'])+sel('etz','دعم الاعتزاز',['مستحق','غير مستحق'])+inp('ded','الخصميات (اختياري)','class="tx"')+inp('note','الملاحظات (اختياري)','class="tx"');
 const v=i=>$('s_'+i).value.trim();
 $('w_b').insertAdjacentHTML('beforeend','<small id="ag" style="color:var(--accent)"></small>');
+for(const id of ['b','h'])$('w_'+id).insertAdjacentHTML('beforeend',`<small id="g_${id}" style="display:block;color:var(--accent)"></small>`);
+const DT={};
 let msg='',ready=false;
 function run(){
  const job=v('job'),mil=job=='عسكري',ret=job=='متقاعد',today=now();
@@ -255,17 +257,23 @@ function run(){
  const nm=v('name');set('name',/^[^\d٠-٩]{2,}\s+[^\d٠-٩]{2,}/.test(nm)?'':'اكتب الاسم الأول والأخير بدون أرقام',nm);
  if(v('bank')=='أخرى'){const o=v('other');set('other',o.length>2&&!/\d/.test(o)?'':'اكتب اسم البنك',o)}
  const getDate=id=>{
-  const r=['d','m','y'].map(k=>num(v(id+k))),[d,m,y]=r.map(Number);let e='';
+  const r=['d','m','y'].map(k=>num(v(id+k)));let [d,m,y]=r.map(Number),e='';
+  $('g_'+id).textContent='';DT[id]='';
   if(r.some(x=>!x))e='التاريخ ناقص';
   else if(r.some(x=>!/^\d+$/.test(x)))e='أرقام فقط';
   else if(r[2].length<4)e='اكتب السنة بأربعة أرقام';
-  else if(y>=1900&&y<=2100)e='هذا تاريخ ميلادي، أدخله بالهجري';
+  else if(y>=1900&&y<=2100){
+   const t=Date.UTC(y,m-1,d,12),x=new Date(t);
+   if(x.getUTCFullYear()!=y||x.getUTCMonth()!=m-1||x.getUTCDate()!=d)e='تاريخ ميلادي غير صحيح';
+   else{[y,m,d]=H(t);if(cmp([y,m,d],today)>0)e='التاريخ لم يحن بعد';else $('g_'+id).textContent=`ميلادي، يوافق ${d}/${m}/${y} هـ`}
+  }
   else if(y<1340||y>1600)e='تاريخ غير مفهوم';
   else if(m<1||m>12)e='الشهر من 1 إلى 12';
   else if(d<1||d>30)e='اليوم من 1 إلى 30';
   else if(!exists(y,m,d))e='هذا الشهر 29 يوم فقط في تقويم أم القرى';
   else if(cmp([y,m,d],today)>0)e='التاريخ لم يحن بعد';
   $('w_'+id).classList.toggle('bad',!!e);set(id,e,r.some(x=>x));
+  if(!e)DT[id]=`${d}/${m}/${y} هـ`;
   return e?null:[y,m,d]};
  let b=getDate('b'),age=b&&diff(b,today);
  if(b&&(age.y<16||age.y>90)){set('b',`العمر ${txt(age)} غير منطقي${age.y<16?'، هل أدخلت تاريخ التعيين؟':''}`,true);$('w_b').classList.add('bad');b=null}
@@ -289,7 +297,7 @@ function run(){
  const net=money('net',6000),base=money('base',1000);
  if(net&&base&&base>net){warn.push('الراتب الأساسي أعلى من النازل بالحساب');$('e_base').textContent='تنبيه: '+warn[0]}
  ready=ok;
- const dt=id=>['d','m','y'].map(k=>num(v(id+k))).join('/')+' هـ';
+ const dt=id=>DT[id];
  msg=['📝 الاسم : '+nm,'💯 تاريخ الميلاد : '+dt('b'),!ret&&'💯 تاريخ التعيين : '+dt('h'),'🛄 العمل : '+job,mil&&'🛂 الرتبة : '+v('rank'),'💰 الراتب النازل بالحساب : '+num(v('net')),'💰 الراتب الأساسي : '+num(v('base')),'🏦 البنك : '+(v('bank')=='أخرى'?v('other'):v('bank')),'🔹 دعم سكني : '+v('sak'),mil&&'🔹 دعم الاعتزاز : '+v('etz'),v('ded')&&'الخصميات : '+v('ded'),v('note')&&'الملاحظات : '+v('note'),...bad.map(x=>'❌ '+x),...warn.map(x=>'⚠️ '+x)].filter(Boolean).join('\n');
  $('sd').disabled=$('cp2').disabled=!ready;
  $('sd').className=bad.length?'red':'';$('sd').textContent=bad.length?'إرسال مع الخطأ':'إرسال الاستبيان';
@@ -299,15 +307,15 @@ const flds=()=>[...$('f').querySelectorAll('input,select')];
 try{const dr=JSON.parse(localStorage.getItem('svDraft')||'{}');flds().forEach(e=>{if(dr[e.id])e.value=dr[e.id]})}catch(e){}
 const keep=()=>{run();try{localStorage.setItem('svDraft',JSON.stringify(Object.fromEntries(flds().map(e=>[e.id,e.value]))))}catch(e){}};
 $('f').addEventListener('input',keep);$('f').addEventListener('change',keep);
-let arm=0;$('nw').onclick=()=>{if(!arm){$('nw').textContent='اضغط مرة ثانية للمسح';arm=setTimeout(()=>{arm=0;$('nw').textContent='استبيان جديد'},3000);return}clearTimeout(arm);arm=0;$('nw').textContent='استبيان جديد';flds().forEach(e=>e.value='');keep()};
-$('cp2').onclick=()=>{run();if(ready)navigator.clipboard.writeText(msg).then(()=>$('st').textContent='تم النسخ')};
-$('sd').onclick=()=>{run();if(ready)location.href='https://wa.me/?text='+encodeURIComponent(msg)};
+let arm=0;$('nw').onclick=()=>{if(!arm){$('nw').textContent='اضغط مرة ثانية للمسح';arm=setTimeout(()=>{arm=0;$('nw').textContent='استبيان جديد'},3000);return}clearTimeout(arm);arm=0;$('nw').textContent='استبيان جديد';flds().forEach(e=>e.value='');put('cur','');keep()};
+$('cp2').onclick=()=>{run();if(ready)record();if(ready)navigator.clipboard.writeText(msg).then(()=>$('st').textContent='تم النسخ')};
+$('sd').onclick=()=>{run();if(ready)record();if(ready)location.href='https://wa.me/?text='+encodeURIComponent(msg)};
 const calc=document.querySelector('main:not(#home):not(#sv1)');
 const back=document.createElement('button');back.textContent='رجوع';calc.prepend(back);
-const show=x=>[$('home'),$('sv1'),calc].forEach(e=>e.hidden=e!==x);
+const show=x=>{[$('home'),$('sv1'),calc].forEach(e=>e.hidden=e!==x);if($('rp'))$('rp').hidden=x!==$('rp')};
 $('goC').onclick=()=>show(calc);$('goS').onclick=()=>{show($('sv1'));run()};back.onclick=$('back1').onclick=()=>show($('home'));
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}};
-const VER='1.1',DATE='31/12/2026',NEW='شاشة اختيار، استبيان العميل مع حفظ المسودة، إظهار العمر، خط أكبر ووضع ليلي.';
+const VER='1.3',DATE='31/12/2026',NEW='حفظ الاستبيانات والتقرير الأسبوعي، تحويل التاريخ الميلادي إلى هجري تلقائياً، شاشة اختيار، استبيان العميل مع حفظ المسودة، إظهار العمر، خط أكبر ووضع ليلي.';
 $('home').insertAdjacentHTML('beforeend',`<section id="news"><b style="direction:rtl">وش الجديد</b><span>${NEW}</span><button id="okn">تمام</button></section><button id="big"></button><button id="dk">وضع ليلي / نهاري</button>`);
 $('news').hidden=get('seen')==VER;$('okn').onclick=()=>{put('seen',VER);$('news').hidden=true};
 let big=get('big')=='1';
@@ -316,6 +324,34 @@ $('big').onclick=()=>{big=!big;put('big',big?'1':'0');zoom()};zoom();
 const root=document.documentElement;if(get('theme'))root.dataset.theme=get('theme');
 $('dk').onclick=()=>{const dark=root.dataset.theme?root.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;root.dataset.theme=dark?'light':'dark';put('theme',root.dataset.theme)};
 document.body.insertAdjacentHTML('beforeend',`<footer style="text-align:center;color:var(--muted);font-size:13px;padding:12px">الإصدار ${VER} - ${DATE}<br>جميع الحقوق محفوظة © 2026 — مهند (أبو ماهر)</footer>`);
+const all=()=>{try{return JSON.parse(get('log')||'[]')}catch(e){return[]}};
+function record(){
+ const L=all(),data=Object.fromEntries(flds().map(e=>[e.id,e.value])),birth=DT.b,name=v('name');
+ let x=L.find(r=>String(r.id)==get('cur'));
+ if(x&&x.name!=name&&x.birth!=birth)x=null;
+ if(x){if(x.msg!=msg)x.edited=Date.now()}else{x={id:Date.now()};L.push(x)}
+ Object.assign(x,{name,birth,job:v('job'),data,msg,err:msg.includes('❌')});
+ try{localStorage.setItem('log',JSON.stringify(L));put('cur',String(x.id))}catch(e){alert('تعذر حفظ الاستبيان')}
+}
+$('home').insertAdjacentHTML('beforeend','<button id="goR">التقرير الأسبوعي</button>');
+document.body.insertAdjacentHTML('beforeend','<main id="rp" hidden><button id="back2">رجوع</button><h1>التقرير الأسبوعي</h1><section><label>اسم الموظف<input id="en" class="tx"></label><select id="wn" aria-label="الأسبوع"><option value="0">هذا الأسبوع</option><option value="1">الأسبوع الماضي</option><option value="all">كل المحفوظات</option></select><div id="rs" style="white-space:pre-wrap"></div><button id="rsend">إرسال التقرير</button></section><section id="rl"></section></main>');
+const day=t=>new Date(t).toLocaleDateString('ar-SA-u-ca-islamic-umalqura');
+let report='';
+function draw(){
+ const w=$('wn').value,n=new Date(),start=new Date(n.getFullYear(),n.getMonth(),n.getDate()-n.getDay()-7*(+w||0)),end=new Date(start.getFullYear(),start.getMonth(),start.getDate()+7);
+ const L=all().filter(r=>w=='all'||(r.id>=+start&&r.id<+end)).reverse();
+ const jobs=['مدني حكومي','مدني خاص','عسكري','متقاعد'].map(j=>`${j}: ${L.filter(r=>r.job==j).length}`);
+ const sum=[`العدد: ${L.length}`,...jobs,`مع أخطاء: ${L.filter(r=>r.err).length}`,`معدّلة: ${L.filter(r=>r.edited).length}`].join('\n');
+ $('rs').textContent=sum;
+ report=['📊 '+$('wn').selectedOptions[0].text,'الموظف: '+$('en').value,w=='all'?'':'من '+day(start)+' إلى '+day(end-1),sum,...L.map((r,i)=>`${i+1}. ${r.name} - ${r.job} - ${day(r.id)}${r.err?' ❌':''}${r.edited?' (معدّل)':''}`)].filter(Boolean).join('\n');
+ $('rl').replaceChildren(...L.map(r=>{const d=document.createElement('div');d.className='r';const t=document.createElement('span');t.textContent=`${r.name} - ${day(r.id)}${r.edited?' (معدّل)':''}`;const e=document.createElement('button');e.textContent='تعديل';e.onclick=()=>{flds().forEach(f=>f.value=r.data[f.id]||'');put('cur',String(r.id));show($('sv1'));keep()};d.append(t,e);return d}));
+}
+const hideRp=()=>$('rp').hidden=true;
+$('goR').onclick=()=>{show($('rp'));$('rp').hidden=false;draw()};
+$('back2').onclick=()=>{hideRp();show($('home'))};
+$('en').value=get('emp2')||'';$('en').oninput=()=>{put('emp2',$('en').value);draw()};
+$('wn').onchange=draw;
+$('rsend').onclick=()=>{draw();location.href='https://wa.me/?text='+encodeURIComponent(report)};
 show($('home'));
 })();
 </script>
