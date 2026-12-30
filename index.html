@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}[hidden]{display:none!important}*{box-sizing:border-box}</style>
+<script>if(window.AndroidClip)Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:t=>{AndroidClip.copy(t);return Promise.resolve()}}});</script>
+</head><body>
+<title>حاسبة التمويل والسداد</title>
+<meta name="claude:search" content="حاسبة تمويل عقاري مع شراء مديونية. تدخل مبلغ التمويل وشراء المديونية وقيمة القرض فتظهر قيمة العجز وإجمالي السداد وصافي الكاش.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#eef3f1;--card:#fff;--fg:#14231f;--muted:#566b64;--line:#cfdcd7;--accent:#0b6b55;--on:#fff;--warn:#a14b0a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1614;--card:#17221f;--fg:#e6efec;--muted:#9db3ab;--line:#2b3b36;--accent:#4cc3a3;--on:#08201a;--warn:#f0a35e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1614;--card:#17221f;--fg:#e6efec;--muted:#9db3ab;--line:#2b3b36;--accent:#4cc3a3;--on:#08201a;--warn:#f0a35e;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,Tahoma,sans-serif;direction:rtl;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:460px;margin:auto;padding-block:20px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:22px;margin:0}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+label{display:flex;flex-direction:column;gap:4px;color:var(--muted)}
+select{font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
+small{color:var(--warn)}
+#pre{white-space:pre-wrap;border:1px dashed var(--line);border-radius:8px;padding:10px;user-select:all}
+input.tx{direction:rtl}
+input{font:inherit;font-size:20px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);direction:ltr;text-align:right}
+.r{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+b{font-variant-numeric:tabular-nums;direction:ltr}
+#dr{color:var(--warn)}
+.cash{background:var(--accent);color:var(--on);border-radius:8px;padding:12px;text-align:center}
+.cash b{display:block;font-size:32px}
+button:disabled{opacity:.45}
+#list{display:flex;flex-direction:column;gap:8px}
+#wl{display:flex;flex-direction:column;gap:8px}
+.c{display:flex;gap:8px}.c button:first-child{flex:1;text-align:right}
+.btn{display:block;text-align:center;text-decoration:none;padding:10px;border-radius:8px;border:1px solid var(--accent);color:var(--accent)}
+button{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--accent);background:transparent;color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+<main>
+<h1>حاسبة التمويل والسداد</h1>
+<section>
+<label>اسم العميل<input id="nm" type="text" class="tx"></label>
+<label>نوع الحالة<select id="m"><option value="debt">شراء مديونية</option><option value="new">تمويل شخصي جديد</option><option value="only">عقاري فقط</option></select></label>
+<label>التمويل العقاري<input id="a" inputmode="decimal"></label>
+<label id="bw"><span id="bl">شراء المديونية</span><input id="b" inputmode="decimal"></label>
+<label id="cw">قيمة القرض في البنك الآخر<input id="c" inputmode="decimal"></label>
+<label>سداد العميل (إضافي)<input id="x" inputmode="decimal"></label>
+<label>قيمة العقار<input id="v" inputmode="decimal"></label>
+<label>القسط قبل التقاعد<input id="q1" inputmode="decimal"></label>
+<label>القسط بعد التقاعد<input id="q2" inputmode="decimal"></label>
+<label>مدة التمويل بالشهور (60 إلى 360)<input id="mo" inputmode="numeric"></label>
+<small id="moh" role="status"></small>
+<button id="clear" type="button">تنظيف</button>
+</section>
+<section aria-live="polite">
+<div class="r" id="tr"><span>إجمالي التمويل</span><b id="t"></b></div>
+<div class="r" id="dr"><span id="dl">العجز</span><b id="d"></b></div>
+<div class="r" id="sr"><span>إجمالي السداد</span><b id="s"></b></div>
+<div class="r" id="pr"><span>العقاري بعد خصم العجز</span><b id="p"></b></div>
+<div class="r"><span>قيمة العقار</span><b id="pv"></b></div>
+<div class="cash"><span id="kl">صافي الكاش للعميل</span><b id="k"></b></div>
+<div id="pre"></div>
+<small id="miss" role="status"></small>
+<button id="copy" type="button">نسخ العرض</button>
+<button id="save" type="button" hidden>حفظ العميل</button>
+<small id="sv" role="status"></small>
+</section>
+<section id="stats" hidden>
+<b style="direction:rtl">إحصائية الأسبوع</b>
+<select id="wk" aria-label="الأسبوع"><option value="0">هذا الأسبوع</option><option value="1">الأسبوع الماضي</option></select>
+<div id="sum" role="status"></div>
+<div id="wl"></div>
+<label>اسم الموظف<input id="emp" class="tx"></label>
+<a id="wc" class="btn" href="https://wa.me/" target="_blank" rel="noopener">إرسال واتساب بلس</a>
+</section>
+<section id="saved" hidden>
+<b style="direction:rtl">العملاء المحفوظين</b>
+<input id="q" class="tx" placeholder="ابحث بالاسم" aria-label="ابحث بالاسم">
+<div id="list">جاري التحميل...</div>
+</section>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const num=v=>+v.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/٫/g,".").replace(/[^\d.]/g,"")||0;
+const f=n=>n.toLocaleString("en-US",{maximumFractionDigits:2});
+let text="",lastK=0,wtext="";
+function calc(){
+ const only=$("m").value==="only",isNew=$("m").value!=="debt";
+ const a=num($("a").value),b=only?0:num($("b").value),c=isNew?0:num($("c").value),v=num($("v").value);
+ const t=a+b,diff=isNew?0:c-b,x=num($("x").value),sd=Math.max(diff,0)+x,k=t-c-v-x,after=a-Math.max(diff,0);
+ const bn=isNew?"التمويل الشخصي الجديد":"شراء المديونية",kn=k<0?"المبلغ الناقص على العميل":"صافي الكاش للعميل";
+ $("bl").textContent=bn;
+ ["cw","dr","pr"].forEach(i=>$(i).hidden=isNew);
+ $("sr").hidden=isNew&&!x;
+ ["bw","tr"].forEach(i=>$(i).hidden=only);
+ $("t").textContent=f(t);
+ $("dl").textContent=diff<0?"فائض من شراء المديونية":"العجز (يضاف للسداد)";
+ $("d").textContent=f(Math.abs(diff));
+ $("s").textContent=f(sd);
+ $("dr").hidden=isNew||diff>=0;$("p").textContent=f(after);$("pv").textContent=f(v);
+ lastK=k;
+ $("kl").textContent=kn;$("k").textContent=f(Math.abs(k));
+ const nm=$("nm").value.trim(),q1=num($("q1").value),q2=num($("q2").value);
+ const mr=$("mo").value.trim(),mo=num(mr),ok=mo>=60&&mo<=360&&Number.isInteger(mo);
+ $("moh").textContent=mr&&!ok?"المدة لازم تكون من 60 إلى 360 شهر":"";
+ const L=["*عرض تمويل:*"];
+ if(nm)L.push(`اسم العميل: ${nm}`);
+ L.push("","*تفاصيل التمويل*","");
+ if(!only)L.push(`• ${bn}: *${f(b)} ريال*`);
+ L.push(`• تمويل عقاري: *${f(a)} ريال*`,`• إجمالي التمويل: *${f(t)} ريال*`,"");
+ L.push(`قيمة العقار: ﷼ ${f(v)} فلة دور وملحق عالمفتاح ✅`,`${k<0?"المبلغ الناقص":"فائض كاش"}: ﷼ ${f(Math.abs(k))}`);
+ if(!isNew||x)L.push(`إجمالي السداد: ﷼ ${f(sd)}`,"","*تفاصيل السداد*","",`• إجمالي السداد: *﷼ ${f(sd)}*`);
+ if(q1||q2||ok)L.push("");
+ if(q1)L.push(`• القسط قبل التقاعد: *﷼ ${f(q1)}*`);
+ if(q2)L.push(`• القسط بعد التقاعد: *﷼ ${f(q2)}*`);
+ if(ok)L.push(`• مدة التمويل: *${mo} شهر*`);
+ text=L.join("\n");$("pre").textContent=text;
+ const need=[["nm","اسم العميل"],["a","التمويل العقاري"],...(only?[]:[["b",bn]]),...(isNew?[]:[["c","قيمة القرض"]]),["v","قيمة العقار"]];
+ const miss=need.filter(([i])=>!$(i).value.trim()).map(n=>n[1]);
+ $("miss").textContent=miss.length?"ناقص: "+miss.join("، "):"";
+ $("copy").disabled=miss.length>0;
+ $("sv").textContent="";
+ $("copy").textContent="نسخ العرض";
+}
+$("m").onchange=()=>{$("b").value="";calc()};
+["nm","mo"].forEach(i=>$(i).oninput=calc);
+["a","b","c","x","v","q1","q2"].forEach(i=>{$(i).oninput=calc;$(i).onchange=()=>{$(i).value=$(i).value&&f(num($(i).value));calc()}});
+$("copy").onclick=()=>navigator.clipboard.writeText(text).then(()=>$("copy").textContent="تم النسخ",()=>$("copy").textContent="تعذر النسخ");
+$("clear").onclick=()=>{cur=null;["a","b","c","x","v","q1","q2","nm","mo"].forEach(i=>$(i).value="");calc();$("nm").focus()};
+calc();
+
+const F=["nm","m","a","b","c","x","v","q1","q2","mo"];
+let cur=null,rows=[],col=null,armed=null;
+function detail(d){
+ const only=d.m==="only",isNew=d.m!=="debt",g=i=>num(String(d[i]??""));
+ const a=g("a"),b=only?0:g("b"),c=isNew?0:g("c"),x=g("x"),v=g("v"),diff=isNew?0:c-b,k=a+b-c-v-x;
+ const L=[`*العميل: ${d.nm}* ${d.done?"✅ تمت المراجعة":"⏳ لم تتم"}`,`التاريخ: ${new Date(d.created||d.ts).toLocaleDateString("en-GB")}`,
+  `نوع الحالة: ${only?"عقاري فقط":isNew?"تمويل شخصي جديد":"شراء مديونية"}`,`• تمويل عقاري: ${f(a)} ريال`];
+ if(!only)L.push(`• ${isNew?"التمويل الشخصي الجديد":"شراء المديونية"}: ${f(b)} ريال`,`• إجمالي التمويل: ${f(a+b)} ريال`);
+ if(!isNew)L.push(`• قيمة القرض في البنك الآخر: ${f(c)} ريال`,`• ${diff<0?"فائض الشراء":"العجز"}: ${f(Math.abs(diff))} ريال`);
+ if(x)L.push(`• سداد إضافي: ${f(x)} ريال`);
+ L.push(`• إجمالي السداد: ${f(Math.max(diff,0)+x)} ريال`,`• قيمة العقار: ${f(v)} ريال فلة دور وملحق عالمفتاح`,`• ${k<0?"المبلغ الناقص":"فائض كاش"}: ${f(Math.abs(k))} ريال`);
+ if(g("q1"))L.push(`• القسط قبل التقاعد: ${f(g("q1"))} ريال`);
+ if(g("q2"))L.push(`• القسط بعد التقاعد: ${f(g("q2"))} ريال`);
+ if(g("mo"))L.push(`• مدة التمويل: ${g("mo")} شهر`);
+ return L.join("\n");
+}
+function stats(){
+ const s=new Date();s.setHours(0,0,0,0);s.setDate(s.getDate()-s.getDay()-7*+$("wk").value);
+ const e=new Date(s);e.setDate(e.getDate()+7);
+ const w=rows.filter(o=>{const t=o.d.created||o.d.ts;return t>=s&&t<e});
+ const done=w.filter(o=>o.d.done).length;
+ const head=`عدد العملاء: ${w.length} | تمت المراجعة: ${done} | باقي: ${w.length-done}`;
+ $("sum").textContent=head;
+ const wl=$("wl");wl.textContent="";
+ for(const o of w){
+  const k=o.d.k,cash=typeof k==="number"?`${k<0?"ناقص":"كاش"} ${f(Math.abs(k))}`:"";
+  const row=document.createElement("div"),open=document.createElement("button"),mark=document.createElement("button");
+  row.className="c";open.type=mark.type="button";
+  open.textContent=`${o.d.nm} ${cash}`;mark.textContent=o.d.done?"✅ تمت":"لم تتم";
+  open.onclick=()=>load(o);
+  mark.onclick=async()=>{try{await col.doc(o.id).update({done:!o.d.done})}catch(e){$("sum").textContent="تعذر التحديث"}};
+  row.append(open,mark);wl.append(row);
+ }
+ const emp=$("emp").value.trim();
+ const day=d=>`${d.getDate()}/${d.getMonth()+1}`,last=new Date(e-1);
+ wtext=[`*إحصائية العملاء ${day(s)} - ${day(last)}*`,...(emp?[`الموظف: ${emp}`]:[]),head,...w.map(o=>"\n――――――――\n"+detail(o.d))].join("\n");
+ $("wc").href="https://wa.me/?text="+encodeURIComponent(wtext);
+}
+function load(o){F.forEach(i=>$(i).value=String(o.d[i]??""));cur={id:o.id,nm:o.d.nm};calc();scrollTo(0,0)}
+function draw(){
+ stats();
+ const q=$("q").value.trim(),list=$("list");
+ const show=rows.filter(o=>String(o.d.nm||"").includes(q));
+ list.textContent=show.length?"":rows.length?"ما فيه اسم مطابق":"ما فيه عملاء محفوظين. اكتب اسم العميل واضغط حفظ.";
+ for(const o of show){
+  const row=document.createElement("div"),open=document.createElement("button"),del=document.createElement("button");
+  row.className="c";open.type=del.type="button";
+  open.textContent=String(o.d.nm);del.textContent=armed===o.id?"تأكيد الحذف":"حذف";
+  open.onclick=()=>load(o);
+  del.onclick=async()=>{
+   if(armed!==o.id){armed=o.id;draw();return}
+   armed=null;
+   try{await col.doc(o.id).delete();if(cur&&cur.id===o.id)cur=null}catch(e){$("sv").textContent="تعذر الحذف"}
+  };
+  row.append(open,del);list.append(row);
+ }
+}
+$("q").oninput=draw;
+$("wk").onchange=stats;
+try{$("emp").value=localStorage.getItem("emp")||""}catch(e){}
+$("emp").oninput=()=>{try{localStorage.setItem("emp",$("emp").value)}catch(e){}stats()};
+function localCol(){
+ let cb;
+ const read=()=>{try{return JSON.parse(localStorage.getItem("clients"))||{}}catch(e){return{}}};
+ const emit=()=>cb&&cb({docs:Object.entries(read()).map(([id,d])=>({id,data:()=>d}))});
+ const write=o=>{localStorage.setItem("clients",JSON.stringify(o));emit()};
+ return{onSnapshot(next){cb=next;emit()},doc(id=Date.now().toString(36)){return{id,
+  set:async d=>{const o=read();o[id]=d;write(o)},
+  update:async d=>{const o=read();o[id]={...o[id],...d};write(o)},
+  delete:async()=>{const o=read();delete o[id];write(o)}}}};
+}
+$("wc").onclick=()=>{navigator.clipboard.writeText(wtext).catch(()=>{})};
+(async()=>{
+ const user=await window.claude?.use("user");
+ const owner=!!(user&&await user.isOwner());
+ const db=owner?await window.claude.use("db"):null;
+ const id=db&&await user.id();
+ col=id?db.collection("data/users/"+id):localCol();
+ $("save").hidden=$("saved").hidden=$("stats").hidden=false;
+ col.onSnapshot(snap=>{rows=snap.docs.map(d=>({id:d.id,d:d.data()})).sort((a,b)=>(b.d.ts||0)-(a.d.ts||0));draw()},
+  ()=>{$("list").textContent="تعذر تحميل العملاء، افتح الحاسبة من جديد."});
+ $("save").onclick=async()=>{
+  const nm=$("nm").value.trim();
+  if(!nm){$("sv").textContent="اكتب اسم العميل أول";return}
+  const ref=cur&&cur.nm===nm?col.doc(cur.id):col.doc();
+  const data={ts:Date.now()};F.forEach(i=>data[i]=$(i).value);data.nm=nm;
+  const old=rows.find(o=>o.id===ref.id);
+  data.created=old?old.d.created||old.d.ts:data.ts;data.done=!!(old&&old.d.done);data.k=lastK;
+  $("save").disabled=true;
+  try{await ref.set(data);cur={id:ref.id,nm};$("sv").textContent="تم الحفظ"}
+  catch(e){$("sv").textContent="تعذر الحفظ، حاول مرة ثانية"}
+  $("save").disabled=false;
+ };
+})();
+</script>
+
+</body></html>
