@@ -301,13 +301,7 @@ function run(){
  const dt=id=>DT[id];
  const R=ret?0:mil?RK[v('rank')]:60,bA=DT.bA,hA=DT.hA,end=bA&&R?[bA[0]+R,bA[1],bA[2]]:null;
  const money2=id=>Number(num(v(id))||0).toLocaleString('en-US')+' ريال',sep='━━━━━━━━━━';
- msg=['📋 *ملخص استبيان العميل*','تاريخ الإعداد: '+today.slice().reverse().join('/')+' هـ',get('emp2')&&'الموظف: '+get('emp2'),
- sep,'👤 *بيانات العميل*','الاسم: '+nm,'تاريخ الميلاد: '+dt('b'),age&&'العمر: '+txt(age),
- sep,'💼 *بيانات العمل*','جهة العمل: '+job,mil&&'الرتبة: '+v('rank'),!ret&&'تاريخ التعيين: '+dt('h'),!ret&&hA&&'مدة الخدمة: '+txt(diff(hA,today)),R&&'سن التقاعد: '+R,end&&cmp(end,today)>0&&'المتبقي للتقاعد: '+txt(diff(today,end)),
- sep,'💰 *البيانات المالية*','الراتب النازل بالحساب: '+money2('net'),'الراتب الأساسي: '+money2('base'),'البنك: '+(v('bank')=='أخرى'?v('other'):v('bank')),'الخصميات: '+(v('ded')||'لا يوجد'),
- sep,'🏠 *الدعم*','دعم سكني: '+v('sak'),mil&&'دعم الاعتزاز: '+v('etz'),
- sep,'📝 *الملاحظات*',v('note')||'لا يوجد',
- sep,'✅ *نتيجة الفحص*',...(bad.length?bad.map(x=>'❌ '+x):['لا توجد مخالفة لقواعد العمر والتقاعد']),...warn.map(x=>'⚠️ '+x)].filter(Boolean).join('\n');
+ msg=['📝 الاسم : '+nm,'💯تاريخ الميلاد : '+dt('b'),'💯 تاريخ التعين : '+(ret?'':dt('h')),'🛄 العمل : '+job,'🛂 الرتبة : '+(mil?v('rank'):''),'💰 الراتب النازل بالحساب : '+num(v('net')),'💰الراتب الاساسي : '+num(v('base')),'🏦البنك المودع للراتب  : '+(v('bank')=='أخرى'?v('other'):v('bank')),'🔹هل انت مستحق للدعم من سكني : '+v('sak'),'','📝 الملاحظات : '+[v('note'),v('ded')&&'الخصميات: '+v('ded'),mil&&'دعم الاعتزاز: '+v('etz'),...bad.map(x=>'❌ '+x),...warn.map(x=>'⚠️ '+x)].filter(Boolean).join('\n')].join('\n');
  $('sd').disabled=$('cp2').disabled=!ready;
  $('sd').className=bad.length?'red':'';$('sd').textContent=bad.length?'إرسال مع الخطأ':'إرسال الاستبيان';
  $('st').textContent=ready?'':'أكمل البيانات المطلوبة وصحح الأخطاء';
@@ -324,7 +318,7 @@ const back=document.createElement('button');back.textContent='رجوع';calc.pre
 const show=x=>{[$('home'),$('sv1'),calc].forEach(e=>e.hidden=e!==x);if($('rp'))$('rp').hidden=x!==$('rp')};
 $('goC').onclick=()=>show(calc);$('goS').onclick=()=>{show($('sv1'));run()};back.onclick=$('back1').onclick=()=>show($('home'));
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}};
-const VER='1.4',DATE='31/12/2026',NEW='ملخص مفصل ومرتب، حفظ الاستبيانات والتقرير الأسبوعي، تحويل التاريخ الميلادي إلى هجري تلقائياً، شاشة اختيار، استبيان العميل مع حفظ المسودة، إظهار العمر، خط أكبر ووضع ليلي.';
+const VER='1.5',DATE='31/12/2026',NEW='صيغة إرسال جديدة للاستبيان والتقرير الأسبوعي، حفظ الاستبيانات والتقرير الأسبوعي، تحويل التاريخ الميلادي إلى هجري تلقائياً، شاشة اختيار، استبيان العميل مع حفظ المسودة، إظهار العمر، خط أكبر ووضع ليلي.';
 $('home').insertAdjacentHTML('beforeend',`<section id="news"><b style="direction:rtl">وش الجديد</b><span>${NEW}</span><button id="okn">تمام</button></section><button id="big"></button><button id="dk">وضع ليلي / نهاري</button>`);
 $('news').hidden=get('seen')==VER;$('okn').onclick=()=>{put('seen',VER);$('news').hidden=true};
 let big=get('big')=='1';
@@ -347,12 +341,11 @@ document.body.insertAdjacentHTML('beforeend','<main id="rp" hidden><button id="b
 const day=t=>new Date(t).toLocaleDateString('ar-SA-u-ca-islamic-umalqura');
 let report='';
 function draw(){
- const w=$('wn').value,n=new Date(),start=new Date(n.getFullYear(),n.getMonth(),n.getDate()-n.getDay()-7*(+w||0)),end=new Date(start.getFullYear(),start.getMonth(),start.getDate()+7);
+ const w=$('wn').value,n=new Date(),start=new Date(n.getFullYear(),n.getMonth(),n.getDate()-n.getDay()-7*(+w||0)),end=new Date(start.getFullYear(),start.getMonth(),start.getDate()+5);
  const L=all().filter(r=>w=='all'||(r.id>=+start&&r.id<+end)).reverse();
- const jobs=['مدني حكومي','مدني خاص','عسكري','متقاعد'].map(j=>`${j}: ${L.filter(r=>r.job==j).length}`);
- const sum=[`العدد: ${L.length}`,...jobs,`مع أخطاء: ${L.filter(r=>r.err).length}`,`معدّلة: ${L.filter(r=>r.edited).length}`].join('\n');
- $('rs').textContent=sum;
- report=['📊 '+$('wn').selectedOptions[0].text,'الموظف: '+$('en').value,w=='all'?'':'من '+day(start)+' إلى '+day(end-1),sum,...L.map((r,i)=>`\n════ ${i+1} من ${L.length} ════\nحُفظ: ${day(r.id)}${r.edited?' (معدّل)':''}\n${r.msg}`)].filter(Boolean).join('\n');
+ report=['📊 التقرير الأسبوعي','الموظف: '+$('en').value.trim(),w=='all'?'':'من الأحد '+day(start)+' إلى الخميس '+day(end-1),'','العملاء:',...L.map((r,i)=>`${i+1}. ${r.name}`)].join('\n');
+ $('rs').textContent=w=='all'?'كل المحفوظات (للتعديل فقط)':report;
+ $('rsend').hidden=w=='all';
  $('rl').replaceChildren(...L.map(r=>{const d=document.createElement('div');d.className='r';const t=document.createElement('span');t.textContent=`${r.name} - ${day(r.id)}${r.edited?' (معدّل)':''}`;const e=document.createElement('button');e.textContent='تعديل';e.onclick=()=>{flds().forEach(f=>f.value=r.data[f.id]||'');put('cur',String(r.id));show($('sv1'));keep()};d.append(t,e);return d}));
 }
 const hideRp=()=>$('rp').hidden=true;
