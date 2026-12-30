@@ -274,6 +274,7 @@ function run(){
   else if(cmp([y,m,d],today)>0)e='التاريخ لم يحن بعد';
   $('w_'+id).classList.toggle('bad',!!e);set(id,e,r.some(x=>x));
   if(!e)DT[id]=`${d}/${m}/${y} هـ`;
+  DT[id+'A']=e?null:[y,m,d];
   return e?null:[y,m,d]};
  let b=getDate('b'),age=b&&diff(b,today);
  if(b&&(age.y<16||age.y>90)){set('b',`العمر ${txt(age)} غير منطقي${age.y<16?'، هل أدخلت تاريخ التعيين؟':''}`,true);$('w_b').classList.add('bad');b=null}
@@ -298,7 +299,15 @@ function run(){
  if(net&&base&&base>net){warn.push('الراتب الأساسي أعلى من النازل بالحساب');$('e_base').textContent='تنبيه: '+warn[0]}
  ready=ok;
  const dt=id=>DT[id];
- msg=['📝 الاسم : '+nm,'💯 تاريخ الميلاد : '+dt('b'),!ret&&'💯 تاريخ التعيين : '+dt('h'),'🛄 العمل : '+job,mil&&'🛂 الرتبة : '+v('rank'),'💰 الراتب النازل بالحساب : '+num(v('net')),'💰 الراتب الأساسي : '+num(v('base')),'🏦 البنك : '+(v('bank')=='أخرى'?v('other'):v('bank')),'🔹 دعم سكني : '+v('sak'),mil&&'🔹 دعم الاعتزاز : '+v('etz'),v('ded')&&'الخصميات : '+v('ded'),v('note')&&'الملاحظات : '+v('note'),...bad.map(x=>'❌ '+x),...warn.map(x=>'⚠️ '+x)].filter(Boolean).join('\n');
+ const R=ret?0:mil?RK[v('rank')]:60,bA=DT.bA,hA=DT.hA,end=bA&&R?[bA[0]+R,bA[1],bA[2]]:null;
+ const money2=id=>Number(num(v(id))||0).toLocaleString('en-US')+' ريال',sep='━━━━━━━━━━';
+ msg=['📋 *ملخص استبيان العميل*','تاريخ الإعداد: '+today.slice().reverse().join('/')+' هـ',get('emp2')&&'الموظف: '+get('emp2'),
+ sep,'👤 *بيانات العميل*','الاسم: '+nm,'تاريخ الميلاد: '+dt('b'),age&&'العمر: '+txt(age),
+ sep,'💼 *بيانات العمل*','جهة العمل: '+job,mil&&'الرتبة: '+v('rank'),!ret&&'تاريخ التعيين: '+dt('h'),!ret&&hA&&'مدة الخدمة: '+txt(diff(hA,today)),R&&'سن التقاعد: '+R,end&&cmp(end,today)>0&&'المتبقي للتقاعد: '+txt(diff(today,end)),
+ sep,'💰 *البيانات المالية*','الراتب النازل بالحساب: '+money2('net'),'الراتب الأساسي: '+money2('base'),'البنك: '+(v('bank')=='أخرى'?v('other'):v('bank')),'الخصميات: '+(v('ded')||'لا يوجد'),
+ sep,'🏠 *الدعم*','دعم سكني: '+v('sak'),mil&&'دعم الاعتزاز: '+v('etz'),
+ sep,'📝 *الملاحظات*',v('note')||'لا يوجد',
+ sep,'✅ *نتيجة الفحص*',...(bad.length?bad.map(x=>'❌ '+x):['لا توجد مخالفة لقواعد العمر والتقاعد']),...warn.map(x=>'⚠️ '+x)].filter(Boolean).join('\n');
  $('sd').disabled=$('cp2').disabled=!ready;
  $('sd').className=bad.length?'red':'';$('sd').textContent=bad.length?'إرسال مع الخطأ':'إرسال الاستبيان';
  $('st').textContent=ready?'':'أكمل البيانات المطلوبة وصحح الأخطاء';
@@ -315,7 +324,7 @@ const back=document.createElement('button');back.textContent='رجوع';calc.pre
 const show=x=>{[$('home'),$('sv1'),calc].forEach(e=>e.hidden=e!==x);if($('rp'))$('rp').hidden=x!==$('rp')};
 $('goC').onclick=()=>show(calc);$('goS').onclick=()=>{show($('sv1'));run()};back.onclick=$('back1').onclick=()=>show($('home'));
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}};
-const VER='1.3',DATE='31/12/2026',NEW='حفظ الاستبيانات والتقرير الأسبوعي، تحويل التاريخ الميلادي إلى هجري تلقائياً، شاشة اختيار، استبيان العميل مع حفظ المسودة، إظهار العمر، خط أكبر ووضع ليلي.';
+const VER='1.4',DATE='31/12/2026',NEW='ملخص مفصل ومرتب، حفظ الاستبيانات والتقرير الأسبوعي، تحويل التاريخ الميلادي إلى هجري تلقائياً، شاشة اختيار، استبيان العميل مع حفظ المسودة، إظهار العمر، خط أكبر ووضع ليلي.';
 $('home').insertAdjacentHTML('beforeend',`<section id="news"><b style="direction:rtl">وش الجديد</b><span>${NEW}</span><button id="okn">تمام</button></section><button id="big"></button><button id="dk">وضع ليلي / نهاري</button>`);
 $('news').hidden=get('seen')==VER;$('okn').onclick=()=>{put('seen',VER);$('news').hidden=true};
 let big=get('big')=='1';
@@ -329,7 +338,7 @@ function record(){
  const L=all(),data=Object.fromEntries(flds().map(e=>[e.id,e.value])),birth=DT.b,name=v('name');
  let x=L.find(r=>String(r.id)==get('cur'));
  if(x&&x.name!=name&&x.birth!=birth)x=null;
- if(x){if(x.msg!=msg)x.edited=Date.now()}else{x={id:Date.now()};L.push(x)}
+ if(x){if(JSON.stringify(x.data)!=JSON.stringify(data))x.edited=Date.now()}else{x={id:Date.now()};L.push(x)}
  Object.assign(x,{name,birth,job:v('job'),data,msg,err:msg.includes('❌')});
  try{localStorage.setItem('log',JSON.stringify(L));put('cur',String(x.id))}catch(e){alert('تعذر حفظ الاستبيان')}
 }
@@ -343,7 +352,7 @@ function draw(){
  const jobs=['مدني حكومي','مدني خاص','عسكري','متقاعد'].map(j=>`${j}: ${L.filter(r=>r.job==j).length}`);
  const sum=[`العدد: ${L.length}`,...jobs,`مع أخطاء: ${L.filter(r=>r.err).length}`,`معدّلة: ${L.filter(r=>r.edited).length}`].join('\n');
  $('rs').textContent=sum;
- report=['📊 '+$('wn').selectedOptions[0].text,'الموظف: '+$('en').value,w=='all'?'':'من '+day(start)+' إلى '+day(end-1),sum,...L.map((r,i)=>`${i+1}. ${r.name} - ${r.job} - ${day(r.id)}${r.err?' ❌':''}${r.edited?' (معدّل)':''}`)].filter(Boolean).join('\n');
+ report=['📊 '+$('wn').selectedOptions[0].text,'الموظف: '+$('en').value,w=='all'?'':'من '+day(start)+' إلى '+day(end-1),sum,...L.map((r,i)=>`\n════ ${i+1} من ${L.length} ════\nحُفظ: ${day(r.id)}${r.edited?' (معدّل)':''}\n${r.msg}`)].filter(Boolean).join('\n');
  $('rl').replaceChildren(...L.map(r=>{const d=document.createElement('div');d.className='r';const t=document.createElement('span');t.textContent=`${r.name} - ${day(r.id)}${r.edited?' (معدّل)':''}`;const e=document.createElement('button');e.textContent='تعديل';e.onclick=()=>{flds().forEach(f=>f.value=r.data[f.id]||'');put('cur',String(r.id));show($('sv1'));keep()};d.append(t,e);return d}));
 }
 const hideRp=()=>$('rp').hidden=true;
