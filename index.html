@@ -222,4 +222,85 @@ $("wc").onclick=()=>{navigator.clipboard.writeText(wtext).catch(()=>{})};
 })();
 </script>
 
+<main id="home"><h1>اختر الخدمة</h1><button id="goC">حاسبة التمويل</button><button id="goS">استبيان العميل</button></main>
+<main id="sv1" hidden><button id="back1">رجوع</button><h1>استبيان العميل</h1><section id="f"></section>
+<small id="st" role="status"></small><button id="cp2">نسخ الاستبيان</button><button id="sd">إرسال الاستبيان</button></main>
+<style>.bad input{color:#d32f2f;border-color:#d32f2f}.er{color:#d32f2f}.d3{display:flex;gap:6px}.d3 input{width:33%;min-width:0}button.red{background:#c62828;color:#fff;border-color:#c62828}</style>
+<script>
+(()=>{
+const $=i=>document.getElementById(i);
+const fmt=new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura',{day:'numeric',month:'numeric',year:'numeric',timeZone:'UTC'});
+const H=t=>{const o={};fmt.formatToParts(new Date(t)).forEach(p=>o[p.type]=parseInt(p.value));return[o.year,o.month,o.day]};
+const now=()=>{const n=new Date();return H(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate(),12))};
+const exists=(y,m,d)=>{const e=Date.UTC(622,6,19,12)+Math.round((y-1)*354.367+(m-1)*29.53+d-1)*864e5;for(let i=-6;i<=6;i++){const h=H(e+i*864e5);if(h[0]==y&&h[1]==m&&h[2]==d)return true}return false};
+const cmp=(a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2];
+const diff=(a,b)=>{let y=b[0]-a[0],m=b[1]-a[1],d=b[2]-a[2];if(d<0){d+=30;m--}if(m<0){m+=12;y--}return{y,m,d,t:y*12+m}};
+const txt=x=>`${x.y} سنة و ${x.m} شهر و ${x.d} يوم`;
+const num=s=>s.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[,٬\s]/g,'');
+const RK={'جندي':44,'جندي أول':44,'عريف':46,'وكيل رقيب':48,'رقيب':50,'رقيب أول':50,'رئيس رقباء':52,'ملازم':44,'ملازم أول':44,'نقيب':48,'رائد':50,'مقدم':52,'عقيد':54,'عميد':56,'لواء':58};
+const sel=(id,l,a)=>`<label id="w_${id}">${l}<select id="s_${id}"><option value="">اختر</option>${a.map(x=>`<option>${x}</option>`).join('')}</select><small class="er" id="e_${id}"></small></label>`;
+const inp=(id,l,x='')=>`<label id="w_${id}">${l}<input id="s_${id}" ${x}><small class="er" id="e_${id}"></small></label>`;
+const date=(id,l)=>`<div id="w_${id}">${l} (هجري)<div class="d3">${['d:يوم:2','m:شهر:2','y:سنة:4'].map(p=>{const[k,n,z]=p.split(':');return`<input id="s_${id}${k}" placeholder="${n}" aria-label="${n}" inputmode="numeric" maxlength="${z}">`}).join('')}</div><small class="er" id="e_${id}"></small></div>`;
+$('f').innerHTML=sel('job','جهة العمل',['مدني حكومي','مدني خاص','عسكري','متقاعد'])+inp('name','📝 الاسم','class="tx"')+date('b','💯 تاريخ الميلاد')+date('h','💯 تاريخ التعيين')+sel('rank','🛂 الرتبة',Object.keys(RK))+inp('net','💰 الراتب النازل بالحساب','inputmode="decimal"')+inp('base','💰 الراتب الأساسي','inputmode="decimal"')+sel('bank','🏦 البنك المودع للراتب',['الراجحي','الأهلي','الفرنسي','الإنماء','العربي','الجزيرة','ساب','الاستثمار','أخرى'])+inp('other','اسم البنك','class="tx"')+sel('sak','🔹 دعم سكني',['مدعوم','غير مدعوم'])+sel('etz','دعم الاعتزاز',['مستحق','غير مستحق'])+inp('ded','الخصميات (اختياري)','class="tx"')+inp('note','الملاحظات (اختياري)','class="tx"');
+const v=i=>$('s_'+i).value.trim();
+let msg='',ready=false;
+function run(){
+ const job=v('job'),mil=job=='عسكري',ret=job=='متقاعد',today=now();
+ $('w_h').hidden=ret;$('w_rank').hidden=$('w_etz').hidden=!mil;$('w_other').hidden=v('bank')!='أخرى';
+ let ok=true;const bad=[],warn=[];
+ const set=(id,e,show)=>{$('e_'+id).textContent=show?e:'';if(e)ok=false};
+ const req=id=>set(id,v(id)?'':'مطلوب',false);
+ ['job','bank','sak'].forEach(req);if(mil){req('rank');req('etz')}
+ const nm=v('name');set('name',/^[^\d٠-٩]{2,}\s+[^\d٠-٩]{2,}/.test(nm)?'':'اكتب الاسم الأول والأخير بدون أرقام',nm);
+ if(v('bank')=='أخرى'){const o=v('other');set('other',o.length>2&&!/\d/.test(o)?'':'اكتب اسم البنك',o)}
+ const getDate=id=>{
+  const r=['d','m','y'].map(k=>num(v(id+k))),[d,m,y]=r.map(Number);let e='';
+  if(r.some(x=>!x))e='التاريخ ناقص';
+  else if(r.some(x=>!/^\d+$/.test(x)))e='أرقام فقط';
+  else if(r[2].length<4)e='اكتب السنة بأربعة أرقام';
+  else if(y>=1900&&y<=2100)e='هذا تاريخ ميلادي، أدخله بالهجري';
+  else if(y<1340||y>1600)e='تاريخ غير مفهوم';
+  else if(m<1||m>12)e='الشهر من 1 إلى 12';
+  else if(d<1||d>30)e='اليوم من 1 إلى 30';
+  else if(!exists(y,m,d))e='هذا الشهر 29 يوم فقط في تقويم أم القرى';
+  else if(cmp([y,m,d],today)>0)e='التاريخ لم يحن بعد';
+  $('w_'+id).classList.toggle('bad',!!e);set(id,e,r.some(x=>x));
+  return e?null:[y,m,d]};
+ let b=getDate('b'),age=b&&diff(b,today);
+ if(b&&(age.y<16||age.y>90)){set('b',`العمر ${txt(age)} غير منطقي${age.y<16?'، هل أدخلت تاريخ التعيين؟':''}`,true);$('w_b').classList.add('bad');b=null}
+ if(!ret){const h=getDate('h');if(h&&b){const a=diff(b,h);if(cmp(h,b)<=0||a.y<17){set('h',cmp(h,b)<=0?'التعيين قبل الميلاد أو يساويه':`التعيين وعمره ${a.y} سنة غير منطقي`,true);$('w_h').classList.add('bad')}}}
+ if(b&&job){
+  if(ret){if(age.t>778||(age.t==778&&age.d>0))bad.push(`العمر ${txt(age)}، والحد الأعلى للمتقاعد 64 سنة و10 أشهر`)}
+  else{const min=mil?25:22,R=mil?RK[v('rank')]:60;
+   if(age.y<min)bad.push(`العمر ${txt(age)}، أقل من الحد الأدنى ${min} سنة`);
+   if(R){const end=[b[0]+R,b[1],b[2]],left=cmp(end,today)>0?diff(today,end):null;
+    if(!left)bad.push(`تجاوز سن التقاعد (${R}) وعمره ${txt(age)}`);
+    else if(left.t<24)bad.push(`المتبقي للتقاعد (${R}) ${txt(left)}، أقل من 24 شهر`)}}
+  $('e_b').textContent=bad.length?'لا يستحق تمويل عقاري: '+bad.join(' / '):'';
+ }
+ const money=(id,min)=>{const s=num(v(id)),n=Number(s);let e='';
+  if(!/^\d+(\.\d+)?$/.test(s))e='اكتب مبلغ صحيح';
+  else if(n<1000)e='مبلغ خاطئ، أقل من ألف ريال';
+  else if(n>200000)e='مبلغ غير منطقي، تأكد منه';
+  else if(n<min)e='راتب غير معتمد، أقل من 6000';
+  set(id,e,v(id));return e?0:n};
+ const net=money('net',6000),base=money('base',1000);
+ if(net&&base&&base>net){warn.push('الراتب الأساسي أعلى من النازل بالحساب');$('e_base').textContent='تنبيه: '+warn[0]}
+ ready=ok;
+ const dt=id=>['d','m','y'].map(k=>num(v(id+k))).join('/')+' هـ';
+ msg=['📝 الاسم : '+nm,'💯 تاريخ الميلاد : '+dt('b'),!ret&&'💯 تاريخ التعيين : '+dt('h'),'🛄 العمل : '+job,mil&&'🛂 الرتبة : '+v('rank'),'💰 الراتب النازل بالحساب : '+num(v('net')),'💰 الراتب الأساسي : '+num(v('base')),'🏦 البنك : '+(v('bank')=='أخرى'?v('other'):v('bank')),'🔹 دعم سكني : '+v('sak'),mil&&'🔹 دعم الاعتزاز : '+v('etz'),v('ded')&&'الخصميات : '+v('ded'),v('note')&&'الملاحظات : '+v('note'),...bad.map(x=>'❌ '+x),...warn.map(x=>'⚠️ '+x)].filter(Boolean).join('\n');
+ $('sd').disabled=$('cp2').disabled=!ready;
+ $('sd').className=bad.length?'red':'';$('sd').textContent=bad.length?'إرسال مع الخطأ':'إرسال الاستبيان';
+ $('st').textContent=ready?'':'أكمل البيانات المطلوبة وصحح الأخطاء';
+}
+$('f').addEventListener('input',run);$('f').addEventListener('change',run);
+$('cp2').onclick=()=>{run();if(ready)navigator.clipboard.writeText(msg).then(()=>$('st').textContent='تم النسخ')};
+$('sd').onclick=()=>{run();if(ready)location.href='https://wa.me/?text='+encodeURIComponent(msg)};
+const calc=document.querySelector('main:not(#home):not(#sv1)');
+const back=document.createElement('button');back.textContent='رجوع';calc.prepend(back);
+const show=x=>[$('home'),$('sv1'),calc].forEach(e=>e.hidden=e!==x);
+$('goC').onclick=()=>show(calc);$('goS').onclick=()=>{show($('sv1'));run()};back.onclick=$('back1').onclick=()=>show($('home'));
+show($('home'));
+})();
+</script>
 </body></html>
