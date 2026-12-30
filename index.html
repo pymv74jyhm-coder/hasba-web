@@ -224,7 +224,7 @@ $("wc").onclick=()=>{navigator.clipboard.writeText(wtext).catch(()=>{})};
 
 <main id="home"><h1>اختر الخدمة</h1><button id="goC">حاسبة التمويل</button><button id="goS">استبيان العميل</button></main>
 <main id="sv1" hidden><button id="back1">رجوع</button><h1>استبيان العميل</h1><section id="f"></section>
-<small id="st" role="status"></small><button id="cp2">نسخ الاستبيان</button><button id="sd">إرسال الاستبيان</button></main>
+<small id="st" role="status"></small><button id="cp2">نسخ الاستبيان</button><button id="sd">إرسال الاستبيان</button><button id="nw">استبيان جديد</button></main>
 <style>.bad input{color:#d32f2f;border-color:#d32f2f}.er{color:#d32f2f}.d3{display:flex;gap:6px}.d3 input{width:33%;min-width:0}button.red{background:#c62828;color:#fff;border-color:#c62828}</style>
 <script>
 (()=>{
@@ -243,6 +243,7 @@ const inp=(id,l,x='')=>`<label id="w_${id}">${l}<input id="s_${id}" ${x}><small 
 const date=(id,l)=>`<div id="w_${id}">${l} (هجري)<div class="d3">${['d:يوم:2','m:شهر:2','y:سنة:4'].map(p=>{const[k,n,z]=p.split(':');return`<input id="s_${id}${k}" placeholder="${n}" aria-label="${n}" inputmode="numeric" maxlength="${z}">`}).join('')}</div><small class="er" id="e_${id}"></small></div>`;
 $('f').innerHTML=sel('job','جهة العمل',['مدني حكومي','مدني خاص','عسكري','متقاعد'])+inp('name','📝 الاسم','class="tx"')+date('b','💯 تاريخ الميلاد')+date('h','💯 تاريخ التعيين')+sel('rank','🛂 الرتبة',Object.keys(RK))+inp('net','💰 الراتب النازل بالحساب','inputmode="decimal"')+inp('base','💰 الراتب الأساسي','inputmode="decimal"')+sel('bank','🏦 البنك المودع للراتب',['الراجحي','الأهلي','الفرنسي','الإنماء','العربي','الجزيرة','ساب','الاستثمار','أخرى'])+inp('other','اسم البنك','class="tx"')+sel('sak','🔹 دعم سكني',['مدعوم','غير مدعوم'])+sel('etz','دعم الاعتزاز',['مستحق','غير مستحق'])+inp('ded','الخصميات (اختياري)','class="tx"')+inp('note','الملاحظات (اختياري)','class="tx"');
 const v=i=>$('s_'+i).value.trim();
+$('w_b').insertAdjacentHTML('beforeend','<small id="ag" style="color:var(--accent)"></small>');
 let msg='',ready=false;
 function run(){
  const job=v('job'),mil=job=='عسكري',ret=job=='متقاعد',today=now();
@@ -268,6 +269,7 @@ function run(){
   return e?null:[y,m,d]};
  let b=getDate('b'),age=b&&diff(b,today);
  if(b&&(age.y<16||age.y>90)){set('b',`العمر ${txt(age)} غير منطقي${age.y<16?'، هل أدخلت تاريخ التعيين؟':''}`,true);$('w_b').classList.add('bad');b=null}
+ $('ag').textContent=b?'العمر: '+txt(age):'';
  if(!ret){const h=getDate('h');if(h&&b){const a=diff(b,h);if(cmp(h,b)<=0||a.y<17){set('h',cmp(h,b)<=0?'التعيين قبل الميلاد أو يساويه':`التعيين وعمره ${a.y} سنة غير منطقي`,true);$('w_h').classList.add('bad')}}}
  if(b&&job){
   if(ret){if(age.t>778||(age.t==778&&age.d>0))bad.push(`العمر ${txt(age)}، والحد الأعلى للمتقاعد 64 سنة و10 أشهر`)}
@@ -293,13 +295,27 @@ function run(){
  $('sd').className=bad.length?'red':'';$('sd').textContent=bad.length?'إرسال مع الخطأ':'إرسال الاستبيان';
  $('st').textContent=ready?'':'أكمل البيانات المطلوبة وصحح الأخطاء';
 }
-$('f').addEventListener('input',run);$('f').addEventListener('change',run);
+const flds=()=>[...$('f').querySelectorAll('input,select')];
+try{const dr=JSON.parse(localStorage.getItem('svDraft')||'{}');flds().forEach(e=>{if(dr[e.id])e.value=dr[e.id]})}catch(e){}
+const keep=()=>{run();try{localStorage.setItem('svDraft',JSON.stringify(Object.fromEntries(flds().map(e=>[e.id,e.value]))))}catch(e){}};
+$('f').addEventListener('input',keep);$('f').addEventListener('change',keep);
+let arm=0;$('nw').onclick=()=>{if(!arm){$('nw').textContent='اضغط مرة ثانية للمسح';arm=setTimeout(()=>{arm=0;$('nw').textContent='استبيان جديد'},3000);return}clearTimeout(arm);arm=0;$('nw').textContent='استبيان جديد';flds().forEach(e=>e.value='');keep()};
 $('cp2').onclick=()=>{run();if(ready)navigator.clipboard.writeText(msg).then(()=>$('st').textContent='تم النسخ')};
 $('sd').onclick=()=>{run();if(ready)location.href='https://wa.me/?text='+encodeURIComponent(msg)};
 const calc=document.querySelector('main:not(#home):not(#sv1)');
 const back=document.createElement('button');back.textContent='رجوع';calc.prepend(back);
 const show=x=>[$('home'),$('sv1'),calc].forEach(e=>e.hidden=e!==x);
 $('goC').onclick=()=>show(calc);$('goS').onclick=()=>{show($('sv1'));run()};back.onclick=$('back1').onclick=()=>show($('home'));
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}};
+const VER='1.1',DATE='31/12/2026',NEW='شاشة اختيار، استبيان العميل مع حفظ المسودة، إظهار العمر، خط أكبر ووضع ليلي.';
+$('home').insertAdjacentHTML('beforeend',`<section id="news"><b style="direction:rtl">وش الجديد</b><span>${NEW}</span><button id="okn">تمام</button></section><button id="big"></button><button id="dk">وضع ليلي / نهاري</button>`);
+$('news').hidden=get('seen')==VER;$('okn').onclick=()=>{put('seen',VER);$('news').hidden=true};
+let big=get('big')=='1';
+const zoom=()=>{document.body.style.zoom=big?1.2:1;$('big').textContent=big?'خط عادي':'خط أكبر'};
+$('big').onclick=()=>{big=!big;put('big',big?'1':'0');zoom()};zoom();
+const root=document.documentElement;if(get('theme'))root.dataset.theme=get('theme');
+$('dk').onclick=()=>{const dark=root.dataset.theme?root.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;root.dataset.theme=dark?'light':'dark';put('theme',root.dataset.theme)};
+document.body.insertAdjacentHTML('beforeend',`<footer style="text-align:center;color:var(--muted);font-size:13px;padding:12px">الإصدار ${VER} - ${DATE}<br>جميع الحقوق محفوظة © 2026 — مهند (أبو ماهر)</footer>`);
 show($('home'));
 })();
 </script>
