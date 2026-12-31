@@ -330,7 +330,7 @@ document.body.insertAdjacentHTML('beforeend',`<footer style="text-align:center;c
 const all=()=>{try{return JSON.parse(get('log')||'[]')}catch(e){return[]}};
 function record(){
  const L=all(),data=Object.fromEntries(flds().map(e=>[e.id,e.value])),birth=DT.b,name=v('name');
- let x=L.find(r=>String(r.id)==get('cur'));
+ let x=L.find(r=>!r.deleted&&String(r.id)==get('cur'));
  if(x&&x.name!=name&&x.birth!=birth)x=null;
  if(x){if(JSON.stringify(x.data)!=JSON.stringify(data))x.edited=Date.now()}else{x={id:Date.now()};L.push(x)}
  Object.assign(x,{name,birth,job:v('job'),data,msg,err:msg.includes('❌')});
@@ -343,7 +343,7 @@ let report='';
 const greg=t=>{const d=new Date(t);return `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()} م`};
 function draw(){
  const w=$('wn').value,n=new Date(),start=new Date(n.getFullYear(),n.getMonth(),n.getDate()-n.getDay()-7*(+w||0)),end=new Date(start.getFullYear(),start.getMonth(),start.getDate()+5);
- const L=all().filter(r=>w=='all'||(r.id>=+start&&r.id<+end)).reverse();
+ const L=all().filter(r=>!r.deleted).filter(r=>w=='all'||(r.id>=+start&&r.id<+end)).reverse();
  report=['📊 التقرير الأسبوعي','الموظف: '+$('en').value.trim(),w=='all'?'':'من الأحد '+greg(start)+' إلى الخميس '+greg(end-1),'','العملاء:',...L.map((r,i)=>`${i+1}. ${r.name}`)].join('\n');
  $('rs').textContent=w=='all'?'كل المحفوظات (للتعديل فقط)':report;
  $('rsend').hidden=w=='all';
@@ -433,12 +433,18 @@ function apply(){
 const row=(text,btns)=>{const d=document.createElement('div');d.style.cssText='border-bottom:1px solid #8884;padding:8px 0';const s=document.createElement('div');s.style.whiteSpace='pre-wrap';s.textContent=text;d.append(s);btns.forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;d.append(b)});return d};
 let SV=[],N={};
 const day=t=>new Date(t).toLocaleDateString('en-GB');
-const toggle=(r,msg)=>['عرض',()=>{const t=r.firstChild;if(!r.dataset.o){r.dataset.o=t.textContent;t.textContent+='\n\n'+msg}else{t.textContent=r.dataset.o;delete r.dataset.o}}];
-function item(head,msg){const r=row(head,[]);const[t,f]=toggle(r,msg),b=document.createElement('button');b.textContent=t;b.onclick=f;r.append(b);return r}
+const delBtn=f=>['حذف',async e=>{const b=e.target;
+ if(b.dataset.a!=='1'){b.dataset.a='1';b.textContent='تأكيد الحذف';b.style.background='#c62828';b.style.color='#fff';return}
+ b.disabled=true;try{await f();admin()}catch(x){b.disabled=false;b.textContent='تعذر الحذف'}}];
+function item(head,msg,ref){
+ const box=document.createElement('div');box.textContent=msg;box.hidden=true;box.style.cssText='flex-basis:100%;white-space:pre-wrap';
+ const d=row(head,[['عرض',()=>box.hidden=!box.hidden],delBtn(()=>ref.update({deleted:true}))]);
+ d.style.cssText+=';display:flex;flex-wrap:wrap;align-items:center;gap:8px';d.firstChild.style.flex='1 1 170px';
+ d.append(box);return d}
 function list(){
  const q=$('fq').value.trim(),e=$('fe').value;
  const L=SV.filter(x=>(!e||x.uid==e)&&(!q||x.name.includes(q)));
- $('as').replaceChildren(...L.slice(0,200).map(x=>item(`${N[x.uid]||x.emp} ← ${x.name} - ${day(x.id)}${x.edited?' (معدّل)':''}`,x.msg)));
+ $('as').replaceChildren(...L.slice(0,200).map(x=>item(`${N[x.uid]||x.emp} ← ${x.name} - ${day(x.id)}${x.edited?' (معدّل)':''}`,x.msg,x._ref)));
  if(!L.length)$('as').textContent='لا يوجد';
 }
 $('fq').oninput=$('fe').onchange=list;
@@ -446,21 +452,23 @@ async function admin(){
  $('adm').hidden=false;$('au').textContent=$('as').textContent=$('av').textContent='جاري التحميل...';
  try{
   const u=await db.collection('users').get(),s=await db.collection('surveys').orderBy('id','desc').limit(1000).get();
-  SV=s.docs.map(d=>d.data());N={};u.docs.forEach(d=>N[d.id]=d.data().name);
+  SV=s.docs.filter(d=>!d.data().deleted).map(d=>({...d.data(),_ref:d.ref}));N={};u.docs.forEach(d=>N[d.id]=d.data().name);
   const n=new Date(),week=+new Date(n.getFullYear(),n.getMonth(),n.getDate()-n.getDay()),month=+new Date(n.getFullYear(),n.getMonth(),1);
   const count=(id,from)=>SV.filter(x=>x.uid==id&&x.id>=from).length;
-  $('au').replaceChildren(...u.docs.map(d=>{const x=d.data(),p=x.perms||{},up=async o=>{try{await d.ref.update(o);admin()}catch(e){alert('تعذر التحديث')}};
+  const U=u.docs.filter(d=>!d.data().deleted);
+  $('au').replaceChildren(...U.map(d=>{const x=d.data(),p=x.perms||{},up=async o=>{try{await d.ref.update(o);admin()}catch(e){alert('تعذر التحديث')}};
    const head=`${x.name}${x.role=='admin'?' (مدير)':''}\nهذا الأسبوع: ${count(d.id,week)} | هذا الشهر: ${count(d.id,month)}`;
    if(x.role=='admin')return row(head,[]);
-   return row(head,[[x.active?'✅ مفعّل':'⛔ موقوف',()=>up({active:!x.active})],...[['calc','الحاسبة'],['survey','الاستبيان'],['visit','الزيارة'],['report','التقرير']].map(([k,t])=>[`${p[k]===false?'❌':'✅'} ${t}`,()=>up({['perms.'+k]:p[k]===false})])])}));
+   return row(head,[[x.active?'✅ مفعّل':'⛔ موقوف',()=>up({active:!x.active})],...[['calc','الحاسبة'],['survey','الاستبيان'],['visit','الزيارة'],['report','التقرير']].map(([k,t])=>[`${p[k]===false?'❌':'✅'} ${t}`,()=>up({['perms.'+k]:p[k]===false})]),delBtn(()=>d.ref.update({deleted:true,active:false}))])}));
   const keep=$('fe').value;
-  $('fe').replaceChildren(new Option('كل الموظفين',''),...u.docs.map(d=>new Option(d.data().name,d.id)));$('fe').value=keep;
+  $('fe').replaceChildren(new Option('كل الموظفين',''),...U.map(d=>new Option(d.data().name,d.id)));$('fe').value=keep;
   list();
  }catch(e){$('au').textContent='تعذر التحميل';$('as').textContent=''}
  try{
   const v=await db.collection('visits').orderBy('at','desc').limit(200).get();
-  $('av').replaceChildren(...v.docs.map(d=>{const x=d.data();return item(`${N[x.uid]||x.emp} ← ${x.name} - ${day(x.at)}`,x.msg)}));
-  if(!v.docs.length)$('av').textContent='لا يوجد';
+  const V=v.docs.filter(d=>!d.data().deleted);
+  $('av').replaceChildren(...V.map(d=>{const x=d.data();return item(`${N[x.uid]||x.emp} ← ${x.name} - ${day(x.at)}`,x.msg,d.ref)}));
+  if(!V.length)$('av').textContent='لا يوجد';
  }catch(e){$('av').textContent='تعذر التحميل، تأكد من نشر القواعد الجديدة'}
 }
 $('nb').onclick=async()=>{
