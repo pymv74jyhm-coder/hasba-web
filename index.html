@@ -315,10 +315,10 @@ $('cp2').onclick=()=>{run();if(ready)record();if(ready)navigator.clipboard.write
 $('sd').onclick=()=>{run();if(ready)record();if(ready)location.href='https://wa.me/?text='+encodeURIComponent(msg)};
 const calc=document.querySelector('main:not(#home):not(#sv1)');
 const back=document.createElement('button');back.textContent='رجوع';calc.prepend(back);
-const show=x=>{[$('home'),$('sv1'),calc].forEach(e=>e.hidden=e!==x);if($('rp'))$('rp').hidden=x!==$('rp');if($('nmv'))$('nmv').hidden=x!==$('nmv')};
+const show=x=>{[$('home'),$('sv1'),calc].forEach(e=>e.hidden=e!==x);if($('rp'))$('rp').hidden=x!==$('rp');if($('nmv'))$('nmv').hidden=x!==$('nmv');if($('vs'))$('vs').hidden=x!==$('vs')};
 $('goC').onclick=()=>show(calc);$('goS').onclick=()=>{show($('sv1'));run()};back.onclick=$('back1').onclick=()=>show($('home'));
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}};
-const VER='1.8',DATE='31/12/2026',NEW='زر الإعدادات، تسجيل اسم الموظف مرة واحدة وإضافته للتقرير تلقائياً، تاريخ التقرير الأسبوعي بالميلادي، صيغة إرسال جديدة للاستبيان والتقرير الأسبوعي، حفظ الاستبيانات والتقرير الأسبوعي، تحويل التاريخ الميلادي إلى هجري تلقائياً، شاشة اختيار، استبيان العميل مع حفظ المسودة، إظهار العمر، خط أكبر ووضع ليلي.';
+const VER='2.0',DATE='31/12/2026',NEW='موقع المكتب صار مطلوباً في نموذج الزيارة، نموذج زيارة العميل، زر الإعدادات، تسجيل اسم الموظف مرة واحدة وإضافته للتقرير تلقائياً، تاريخ التقرير الأسبوعي بالميلادي، صيغة إرسال جديدة للاستبيان والتقرير الأسبوعي، حفظ الاستبيانات والتقرير الأسبوعي، تحويل التاريخ الميلادي إلى هجري تلقائياً، شاشة اختيار، استبيان العميل مع حفظ المسودة، إظهار العمر، خط أكبر ووضع ليلي.';
 $('home').insertAdjacentHTML('beforeend',`<section id="news"><b style="direction:rtl">وش الجديد</b><span>${NEW}</span><button id="okn">تمام</button></section><button id="big"></button><button id="dk">وضع ليلي / نهاري</button>`);
 $('news').hidden=get('seen')==VER;$('okn').onclick=()=>{put('seen',VER);$('news').hidden=true};
 let big=get('big')=='1';
@@ -373,6 +373,22 @@ $('cok').onclick=()=>{if(num($('code').value.trim())!='8888'){$('cerr').textCont
 $('home').insertAdjacentHTML('beforeend','<button id="setb">⚙️ الإعدادات</button><section id="setp" hidden></section>');
 ['chg','cbox','big','dk'].forEach(i=>$('setp').append($(i)));
 $('setb').onclick=()=>{$('setp').hidden=!$('setp').hidden;$('cbox').hidden=true};
+$('goS').insertAdjacentHTML('afterend','<button id="goV">نموذج زيارة العميل</button>');
+document.body.insertAdjacentHTML('afterbegin','<main id="vs" hidden><button id="back3">رجوع</button><h1>نموذج زيارة العميل</h1><section><label>اسم العميل<input id="vn" class="tx"></label><label>رقم الجوال<input id="vp" type="tel"></label><label>موقع العميل (اكتبه أو الصق الرابط)<input id="vl" class="tx"></label><label>موقع المكتب<input id="vo" class="tx" placeholder="مثال: الرياض، حي الياسمين"></label><label>اسم الموظف المسؤول<input id="ve" class="tx" readonly></label><label>الغرض من الزيارة<input id="vr" class="tx"></label></section><small id="vm" class="er"></small><button id="vc">نسخ النموذج</button><button id="vsd">إرسال للمشرف</button></main>');
+function visit(){
+ const t=i=>$(i).value.trim(),p=num(t('vp')),miss=[];
+ if(!t('vn'))miss.push('اسم العميل');
+ if(!/^(05\d{8}|(\+|00)?9665\d{8})$/.test(p))miss.push('رقم جوال صحيح (05xxxxxxxx)');
+ if(!t('vl'))miss.push('موقع العميل');
+ if(!t('vo'))miss.push('موقع المكتب');
+ if(!t('vr'))miss.push('الغرض من الزيارة');
+ $('vm').textContent=miss.length?'ناقص: '+miss.join('، '):'';
+ return miss.length?'':['1. اسم العميل: '+t('vn'),'2. رقم الجوال: '+p,'3. موقع العميل: '+t('vl'),'4. موقع المكتب: '+t('vo'),'5. اسم الموظف المسؤول: '+t('ve'),'6. الغرض من الزيارة: '+t('vr')].join('\n');
+}
+$('goV').onclick=()=>{$('ve').value=get('emp')||'';$('vm').textContent='';show($('vs'))};
+$('back3').onclick=()=>show($('home'));
+$('vc').onclick=()=>{const m=visit();if(m)navigator.clipboard.writeText(m).then(()=>$('vm').textContent='تم النسخ')};
+$('vsd').onclick=()=>{const m=visit();if(m)location.href='https://wa.me/?text='+encodeURIComponent(m)};
 if(get('emp')){useName();show($('home'))}else ask();
 })();
 </script>
