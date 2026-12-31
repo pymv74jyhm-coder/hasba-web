@@ -318,7 +318,7 @@ const back=document.createElement('button');back.textContent='رجوع';calc.pre
 const show=x=>{[$('home'),$('sv1'),calc].forEach(e=>e.hidden=e!==x);if($('rp'))$('rp').hidden=x!==$('rp');if($('nmv'))$('nmv').hidden=x!==$('nmv');if($('vs'))$('vs').hidden=x!==$('vs');if($('hp'))$('hp').hidden=x!==$('hp')};
 $('goC').onclick=()=>show(calc);$('goS').onclick=()=>{show($('sv1'));run()};back.onclick=$('back1').onclick=()=>show($('home'));
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}};
-const VER='3.2',DATE='31/12/2026',NEW='تسجيل دخول ولوحة مدير وإضافة موظفين، موعد زيارة العميل في نموذج الزيارة، دليل الموظف في الإعدادات، موقع المكتب صار مطلوباً في نموذج الزيارة، نموذج زيارة العميل، زر الإعدادات، تسجيل اسم الموظف مرة واحدة وإضافته للتقرير تلقائياً، تاريخ التقرير الأسبوعي بالميلادي، صيغة إرسال جديدة للاستبيان والتقرير الأسبوعي، حفظ الاستبيانات والتقرير الأسبوعي، تحويل التاريخ الميلادي إلى هجري تلقائياً، شاشة اختيار، استبيان العميل مع حفظ المسودة، إظهار العمر، خط أكبر ووضع ليلي.';
+const VER='3.3',DATE='1/1/2027',NEW='تقرير PDF لكل الموظفين وإنهاء الأسبوع من لوحة المدير، تسجيل دخول ولوحة مدير وإضافة موظفين، موعد زيارة العميل في نموذج الزيارة، دليل الموظف في الإعدادات، موقع المكتب صار مطلوباً في نموذج الزيارة، نموذج زيارة العميل، زر الإعدادات، تسجيل اسم الموظف مرة واحدة وإضافته للتقرير تلقائياً، تاريخ التقرير الأسبوعي بالميلادي، صيغة إرسال جديدة للاستبيان والتقرير الأسبوعي، حفظ الاستبيانات والتقرير الأسبوعي، تحويل التاريخ الميلادي إلى هجري تلقائياً، شاشة اختيار، استبيان العميل مع حفظ المسودة، إظهار العمر، خط أكبر ووضع ليلي.';
 $('home').insertAdjacentHTML('beforeend',`<section id="news"><b style="direction:rtl">وش الجديد</b><span>${NEW}</span><button id="okn">تمام</button></section><button id="big"></button><button id="dk">وضع ليلي / نهاري</button>`);
 $('news').hidden=get('seen')==VER;$('okn').onclick=()=>{put('seen',VER);$('news').hidden=true};
 let big=get('big')=='1';
@@ -328,9 +328,10 @@ const root=document.documentElement;if(get('theme'))root.dataset.theme=get('them
 $('dk').onclick=()=>{const dark=root.dataset.theme?root.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;root.dataset.theme=dark?'light':'dark';put('theme',root.dataset.theme)};
 document.body.insertAdjacentHTML('beforeend',`<footer style="text-align:center;color:var(--muted);font-size:13px;padding:12px">الإصدار ${VER} - ${DATE}<br>جميع الحقوق محفوظة © 2026 — مهند (أبو ماهر)</footer>`);
 const all=()=>{try{return JSON.parse(get('log')||'[]')}catch(e){return[]}};
+const gone=r=>r.deleted||r.closed||r.id<(+get('since')||0);
 function record(){
  const L=all(),data=Object.fromEntries(flds().map(e=>[e.id,e.value])),birth=DT.b,name=v('name');
- let x=L.find(r=>!r.deleted&&String(r.id)==get('cur'));
+ let x=L.find(r=>!gone(r)&&String(r.id)==get('cur'));
  if(x&&x.name!=name&&x.birth!=birth)x=null;
  if(x){if(JSON.stringify(x.data)!=JSON.stringify(data))x.edited=Date.now()}else{x={id:Date.now()};L.push(x)}
  Object.assign(x,{name,birth,job:v('job'),data,msg,err:msg.includes('❌')});
@@ -343,7 +344,7 @@ let report='';
 const greg=t=>{const d=new Date(t);return `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()} م`};
 function draw(){
  const w=$('wn').value,n=new Date(),start=new Date(n.getFullYear(),n.getMonth(),n.getDate()-n.getDay()-7*(+w||0)),end=new Date(start.getFullYear(),start.getMonth(),start.getDate()+5);
- const L=all().filter(r=>!r.deleted).filter(r=>w=='all'||(r.id>=+start&&r.id<+end)).reverse();
+ const L=all().filter(r=>!gone(r)).filter(r=>w=='all'||(r.id>=+start&&r.id<+end)).reverse();
  report=['📊 التقرير الأسبوعي','الموظف: '+$('en').value.trim(),w=='all'?'':'من الأحد '+greg(start)+' إلى الخميس '+greg(end-1),'','العملاء:',...L.map((r,i)=>`${i+1}. ${r.name}`)].join('\n');
  $('rs').textContent=w=='all'?'كل المحفوظات (للتعديل فقط)':report;
  $('rsend').hidden=w=='all';
@@ -397,7 +398,7 @@ if(get('emp')){useName();show($('home'))}else ask();
 })();
 </script>
 <div id="gate" style="position:fixed;inset:0;z-index:99;background:var(--bg,#0e1613);overflow:auto;padding:24px"><h1>تسجيل الدخول</h1><section><label>اسمك (أول مرة فقط)<input id="ln" class="tx"></label><label>الإيميل<input id="le" type="email" class="tx" autocomplete="username" autocapitalize="none" autocorrect="off"></label><label>كلمة المرور<input id="lp" type="password" class="tx" autocomplete="current-password"></label><button id="lb">دخول</button><button id="fp">نسيت كلمة المرور</button><small id="lm" class="er" role="status">جاري التحميل...</small><button id="lo" hidden>خروج</button></section></div>
-<div id="adm" hidden style="position:fixed;inset:0;z-index:98;background:var(--bg,#0e1613);overflow:auto;padding:24px"><button id="ax">رجوع</button><h1>لوحة المدير</h1><section><b>إضافة موظف</b><label>الاسم<input id="nn" class="tx"></label><label>الإيميل<input id="ne" type="email" class="tx" autocomplete="off"></label><label>كلمة المرور (6 خانات أو أكثر)<input id="np" type="text" class="tx" autocomplete="off"></label><button id="nb">إضافة وتفعيل</button><small id="nm2" class="er" role="status"></small></section><section><b>الموظفين والإحصائية</b><div id="au"></div></section><section><b>الاستبيانات</b><input id="fq" class="tx" placeholder="بحث باسم العميل" aria-label="بحث باسم العميل"><select id="fe" aria-label="الموظف"></select><div id="as"></div></section><section><b>نماذج الزيارة</b><div id="av"></div></section></div>
+<div id="adm" hidden style="position:fixed;inset:0;z-index:98;background:var(--bg,#0e1613);overflow:auto;padding:24px"><button id="ax">رجوع</button><h1>لوحة المدير</h1><section><b>إضافة موظف</b><label>الاسم<input id="nn" class="tx"></label><label>الإيميل<input id="ne" type="email" class="tx" autocomplete="off"></label><label>كلمة المرور (6 خانات أو أكثر)<input id="np" type="text" class="tx" autocomplete="off"></label><button id="nb">إضافة وتفعيل</button><small id="nm2" class="er" role="status"></small></section><section><b>التقرير الأسبوعي لكل الموظفين</b><button id="pdf" disabled>📄 إرسال التقرير PDF</button><button id="endw" disabled>إنهاء الأسبوع</button><small id="pm" class="er" role="status"></small></section><section><b>الموظفين والإحصائية</b><div id="au"></div></section><section><b>الاستبيانات</b><input id="fq" class="tx" placeholder="بحث باسم العميل" aria-label="بحث باسم العميل"><select id="fe" aria-label="الموظف"></select><div id="as"></div></section><section><b>نماذج الزيارة</b><div id="av"></div></section></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -408,24 +409,27 @@ if(!window.firebase){$('lm').textContent='تعذر الاتصال، تأكد م�
 const CFG=({apiKey:"AIzaSyCPLMcEScC9LVHNWrD6g_2zj4Hgu9zFHqA",authDomain:"hasba-88854.firebaseapp.com",projectId:"hasba-88854",storageBucket:"hasba-88854.firebasestorage.app",messagingSenderId:"415152931121",appId:"1:415152931121:web:b583ae2b301fefd52f7010"});firebase.initializeApp(CFG);
 const auth=firebase.auth(),db=firebase.firestore();
 let me=null,prof=null,sent={};
+const WEEK=7*864e5;
 const log=()=>{try{return JSON.parse(ls.getItem('log')||'[]')}catch(e){return[]}};
 const say=t=>$('lm').textContent=t;
 async function push(){
  if(!me||!prof||!prof.active)return;
- for(const r of log()){const j=JSON.stringify(r);if(sent[r.id]===j)continue;
-  try{await db.collection('surveys').doc(me.uid+'_'+r.id).set({...r,uid:me.uid,emp:prof.name});sent[r.id]=j}catch(e){console.warn(e)}}
+ const old=(prof.since||0)-WEEK;
+ for(const r of log()){if(r.closed||r.id<old)continue;const j=JSON.stringify(r);if(sent[r.id]===j)continue;
+  try{await db.collection('surveys').doc(me.uid+'_'+r.id).set({...r,uid:me.uid,emp:prof.name},{merge:true});sent[r.id]=j}catch(e){console.warn(e)}}
 }
 async function pull(){
- const q=await db.collection('surveys').where('uid','==',me.uid).get();
+ const mine=db.collection('surveys').where('uid','==',me.uid),from=Math.max((prof.since||0)-WEEK,0),ID=firebase.firestore.FieldPath.documentId();
+ let q;try{q=await mine.where(ID,'>=',me.uid+'_'+from).where(ID,'<=',me.uid+'_~').get()}catch(e){console.warn(e);q=await mine.get()}
  const map=new Map(log().map(r=>[r.id,r]));
- q.forEach(d=>{const{uid,emp,...r}=d.data();map.set(r.id,r);sent[r.id]=JSON.stringify(r)});
+ q.forEach(d=>{const{uid,emp,closedAt,...r}=d.data();map.set(r.id,r);sent[r.id]=JSON.stringify(r)});
  ls.setItem('log',JSON.stringify([...map.values()].sort((a,b)=>a.id-b.id)));
 }
 ['sd','cp2'].forEach(i=>$(i).addEventListener('click',()=>push()));
 function apply(){
  const p=prof.perms||{};
  [['goC','calc'],['goS','survey'],['goV','visit'],['goR','report']].forEach(([b,k])=>$(b).style.display=p[k]===false?'none':'');
- $('chg').style.display='none';ls.setItem('emp',prof.name);
+ $('chg').style.display='none';ls.setItem('since',String(prof.since||0));ls.setItem('emp',prof.name);
  const h=$('home').querySelector('p');if(h)h.textContent='هلا '+prof.name;
  $('en').value=prof.name;
  if(prof.role=='admin'&&!$('goA')){$('home').insertAdjacentHTML('beforeend','<button id="goA">👤 لوحة المدير</button>');$('goA').onclick=admin}
@@ -451,19 +455,22 @@ $('fq').oninput=$('fe').onchange=list;
 async function admin(){
  $('adm').hidden=false;$('au').textContent=$('as').textContent=$('av').textContent='جاري التحميل...';
  try{
-  const u=await db.collection('users').get(),s=await db.collection('surveys').orderBy('id','desc').limit(1000).get();
-  SV=s.docs.filter(d=>!d.data().deleted).map(d=>({...d.data(),_ref:d.ref}));N={};u.docs.forEach(d=>N[d.id]=d.data().name);
-  const n=new Date(),week=+new Date(n.getFullYear(),n.getMonth(),n.getDate()-n.getDay()),month=+new Date(n.getFullYear(),n.getMonth(),1);
-  const count=(id,from)=>SV.filter(x=>x.uid==id&&x.id>=from).length;
+  $('pdf').disabled=true;
+  const u=await db.collection('users').get(),mine=u.docs.find(d=>d.id==me.uid),from=Math.max(((mine&&mine.data().since)||0)-WEEK,0);
+  const at=Date.now(),s=await db.collection('surveys').where('id','>',from).orderBy('id','desc').limit(2000).get();
+  SV=s.docs.filter(d=>!d.data().deleted&&!d.data().closed).map(d=>({...d.data(),_ref:d.ref}));N={};u.docs.forEach(d=>N[d.id]=d.data().name);
+  const count=id=>SV.filter(x=>x.uid==id).length;
   const U=u.docs.filter(d=>!d.data().deleted);
   $('au').replaceChildren(...U.map(d=>{const x=d.data(),p=x.perms||{},up=async o=>{try{await d.ref.update(o);admin()}catch(e){alert('تعذر التحديث')}};
-   const head=`${x.name}${x.role=='admin'?' (مدير)':''}\nهذا الأسبوع: ${count(d.id,week)} | هذا الشهر: ${count(d.id,month)}`;
-   if(x.role=='admin')return row(head,[]);
-   return row(head,[[x.active?'✅ مفعّل':'⛔ موقوف',()=>up({active:!x.active})],...[['calc','الحاسبة'],['survey','الاستبيان'],['visit','الزيارة'],['report','التقرير']].map(([k,t])=>[`${p[k]===false?'❌':'✅'} ${t}`,()=>up({['perms.'+k]:p[k]===false})]),delBtn(()=>d.ref.update({deleted:true,active:false}))])}));
+   const head=`${x.name}${x.role=='admin'?' (مدير)':''}\nاستبيانات التقرير الحالي: ${count(d.id)}`;
+   const g=x.group||1,gb=[`المجموعة: ${g}`,()=>up({group:g==1?2:1})];
+   if(x.role=='admin')return row(head,[gb]);
+   return row(head,[gb,[x.active?'✅ مفعّل':'⛔ موقوف',()=>up({active:!x.active})],...[['calc','الحاسبة'],['survey','الاستبيان'],['visit','الزيارة'],['report','التقرير']].map(([k,t])=>[`${p[k]===false?'❌':'✅'} ${t}`,()=>up({['perms.'+k]:p[k]===false})]),delBtn(()=>d.ref.update({deleted:true,active:false}))])}));
   const keep=$('fe').value;
   $('fe').replaceChildren(new Option('كل الموظفين',''),...U.map(d=>new Option(d.data().name,d.id)));$('fe').value=keep;
   list();
- }catch(e){$('au').textContent='تعذر التحميل';$('as').textContent=''}
+  DATA={at,users:u.docs,sv:SV};$('pdf').disabled=false;
+ }catch(e){console.warn(e);$('au').textContent='تعذر التحميل';$('as').textContent=''}
  try{
   const v=await db.collection('visits').orderBy('at','desc').limit(200).get();
   const V=v.docs.filter(d=>!d.data().deleted);
@@ -471,6 +478,94 @@ async function admin(){
   if(!V.length)$('av').textContent='لا يوجد';
  }catch(e){$('av').textContent='تعذر التحميل، تأكد من نشر القواعد الجديدة'}
 }
+let DATA=null,DONE=null;
+const PW=1240,PH=1754,NAVY='#1f3864';
+function thursday(){const n=new Date();n.setDate(n.getDate()-(n.getDay()+3)%7);return `${n.getDate()}/${n.getMonth()+1}/${n.getFullYear()}`}
+function cell(c,x,y,w,h,text,o={}){
+ c.fillStyle=o.bg||'#fff';c.fillRect(x,y,w,h);c.strokeStyle='#c9c9c9';c.strokeRect(x,y,w,h);
+ let z=o.size||20;const font=()=>c.font=`${o.bold?'bold ':''}${z}px sans-serif`;font();
+ while(z>10&&c.measureText(text).width>w-8){z--;font()}
+ c.fillStyle=o.fg||'#222';c.fillText(text,x+w/2,y+h/2+1,w-6)}
+function pages(){
+ const out=[],date=thursday(),M=40,W=PW-2*M,LW=90;
+ for(const g of [1,2]){
+  const E=DATA.users.map(d=>({id:d.id,...d.data()})).filter(u=>(u.group||1)==g)
+   .map(u=>({name:u.name,on:u.active&&!u.deleted,list:DATA.sv.filter(x=>x.uid==u.id).sort((a,b)=>a.id-b.id).map(x=>x.name)}))
+   .filter(e=>e.on||e.list.length);
+  if(!E.length)continue;
+  const total=E.reduce((n,e)=>n+e.list.length,0),most=Math.max(...E.map(e=>e.list.length)),cw=(W-LW)/E.length;
+  const right=PW-M,col=i=>right-LW-cw*(i+1);
+  let from=0,first=true;
+  do{
+   const cv=document.createElement('canvas');cv.width=PW;cv.height=PH;const c=cv.getContext('2d');
+   c.fillStyle='#fff';c.fillRect(0,0,PW,PH);c.textAlign='center';c.textBaseline='middle';c.direction='rtl';
+   let y=M;
+   cell(c,M,y,W,66,`تقرير العملاء الأسبوعي — المجموعة ${g} — الأسبوع المنتهي ${date}`,{bg:NAVY,fg:'#fff',bold:1,size:32});y+=66;
+   if(first){
+    const q=W/4;
+    [['الجهة',NAVY,'#fff'],[`المجموعة ${g}`,'#fff2cc'],['الأسبوع',NAVY,'#fff'],[date,'#fff2cc']].forEach(([t,bg,fg],i)=>cell(c,right-q*(i+1),y,q,44,t,{bg,fg,bold:1,size:22}));y+=44;
+    cell(c,M,y,W,36,'إجمالي العملاء',{bg:'#d9e1f2',fg:'#555'});y+=36;
+    cell(c,M,y,W,60,String(total),{bg:'#f2f2f2',fg:NAVY,bold:1,size:34});y+=80;
+    const H=220,base=y+H,bw=Math.min(cw*.6,90);
+    E.forEach((e,i)=>{const mid=col(i)+cw/2,h=most?e.list.length/most*(H-40):0;
+     c.fillStyle='#2f5597';c.fillRect(mid-bw/2,base-h,bw,h);
+     c.fillStyle='#222';c.font='20px sans-serif';c.fillText(String(e.list.length),mid,base-h-16);
+     c.font='18px sans-serif';c.fillText(e.name,mid,base+20,cw-6)});
+    c.fillStyle='#999';c.fillRect(M,base,W-LW,2);y=base+54;
+   }else y+=16;
+   const line=(label,h,f,o)=>{cell(c,right-LW,y,LW,h,label,{bg:o.lbg||'#d9e1f2',fg:o.lfg||NAVY,size:18});E.forEach((e,i)=>cell(c,col(i),y,cw,h,f(e),o));y+=h};
+   line('الموظف',48,e=>e.name,{bg:NAVY,fg:'#fff',lbg:NAVY,lfg:'#fff'});
+   line('العدد',44,e=>String(e.list.length),{bg:'#f2f2f2',fg:NAVY,bold:1,size:24});
+   line('النسبة',36,e=>(total?Math.round(e.list.length*100/total):0)+'%',{bg:'#f2f2f2',size:18});
+   const fit=Math.floor((PH-M-y)/34),end=Math.min(most,from+fit);
+   for(let r=from;r<end;r++){cell(c,right-LW,y,LW,34,String(r+1),{fg:'#888',size:18});E.forEach((e,i)=>cell(c,col(i),y,cw,34,e.list[r]||''));y+=34}
+   from=end;first=false;out.push(cv);
+  }while(from<most);
+ }
+ return out}
+function makePdf(list){
+ const obj=[],kids=[];
+ obj[1]='<</Type/Catalog/Pages 2 0 R>>';
+ list.forEach((cv,i)=>{
+  const p=3+i*3,img=atob(cv.toDataURL('image/jpeg',.92).split(',')[1]),draw='q 595 0 0 842 0 0 cm /I Do Q';
+  kids.push(p+' 0 R');
+  obj[p]=`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I ${p+2} 0 R>>>>/Contents ${p+1} 0 R>>`;
+  obj[p+1]=`<</Length ${draw.length}>>\nstream\n${draw}\nendstream`;
+  obj[p+2]=`<</Type/XObject/Subtype/Image/Width ${cv.width}/Height ${cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>\nstream\n${img}\nendstream`;
+ });
+ obj[2]=`<</Type/Pages/Count ${list.length}/Kids[${kids.join(' ')}]>>`;
+ let out='%PDF-1.4\n';const at=[];
+ for(let i=1;i<obj.length;i++){at[i]=out.length;out+=`${i} 0 obj\n${obj[i]}\nendobj\n`}
+ const x=out.length;
+ out+=`xref\n0 ${obj.length}\n0000000000 65535 f \n`+at.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${obj.length}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
+ return out}
+$('pdf').onclick=async()=>{
+ const say2=t=>$('pm').textContent=t;
+ if(!DATA)return;
+ if(!DATA.sv.length){say2('ما فيه استبيانات للتقرير');return}
+ try{
+  const bin=makePdf(pages()),name=`report-${thursday().replace(/\//g,'-')}.pdf`;
+  const ready=()=>{DONE={at:DATA.at,refs:DATA.sv.map(x=>x._ref)};$('endw').disabled=false;say2('')};
+  if(window.AndroidShare){AndroidShare.pdf(btoa(bin),name);ready();return}
+  if(window.AndroidClip){say2('هذي النسخة من التطبيق ما ترسل PDF، ثبّت النسخة الجديدة');return}
+  const file=new File([Uint8Array.from(bin,ch=>ch.charCodeAt(0))],name,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});ready();return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();ready();
+ }catch(e){if(e.name!=='AbortError'){console.warn(e);say2('تعذر تجهيز الملف')}}
+};
+let armEnd=0;
+const endText=()=>{clearTimeout(armEnd);armEnd=0;$('endw').textContent='إنهاء الأسبوع'};
+$('endw').onclick=async()=>{
+ if(!DONE)return;
+ if(!armEnd){$('endw').textContent=`تأكيد: إخفاء ${DONE.refs.length} استبيان عند الكل`;armEnd=setTimeout(endText,5000);return}
+ endText();$('endw').disabled=true;$('pm').textContent='جاري الإنهاء...';
+ try{
+  const ops=[...DONE.refs.map(r=>[r,{closed:true,closedAt:DONE.at}]),...DATA.users.map(d=>[d.ref,{since:DONE.at}])];
+  for(let i=0;i<ops.length;i+=400){const b=db.batch();ops.slice(i,i+400).forEach(([r,o])=>b.update(r,o));await b.commit()}
+  if(prof)prof.since=DONE.at;ls.setItem('since',String(DONE.at));DONE=null;
+  $('pm').textContent='تم إنهاء الأسبوع';admin();
+ }catch(e){console.warn(e);$('pm').textContent='تعذر الإنهاء، حاول مرة ثانية';$('endw').disabled=false}
+};
 $('nb').onclick=async()=>{
  const name=$('nn').value.trim(),email=$('ne').value.trim(),pw=$('np').value,say2=t=>$('nm2').textContent=t;
  if(!name||!email||pw.length<6){say2('عبّ الاسم والإيميل وكلمة مرور من 6 خانات أو أكثر');return}
