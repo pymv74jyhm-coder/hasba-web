@@ -318,7 +318,7 @@ const back=document.createElement('button');back.textContent='رجوع';calc.pre
 const show=x=>{[$('home'),$('sv1'),calc].forEach(e=>e.hidden=e!==x);if($('rp'))$('rp').hidden=x!==$('rp');if($('nmv'))$('nmv').hidden=x!==$('nmv')};
 $('goC').onclick=()=>show(calc);$('goS').onclick=()=>{show($('sv1'));run()};back.onclick=$('back1').onclick=()=>show($('home'));
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}};
-const VER='1.7',DATE='31/12/2026',NEW='تسجيل اسم الموظف مرة واحدة وإضافته للتقرير تلقائياً، تاريخ التقرير الأسبوعي بالميلادي، صيغة إرسال جديدة للاستبيان والتقرير الأسبوعي، حفظ الاستبيانات والتقرير الأسبوعي، تحويل التاريخ الميلادي إلى هجري تلقائياً، شاشة اختيار، استبيان العميل مع حفظ المسودة، إظهار العمر، خط أكبر ووضع ليلي.';
+const VER='1.8',DATE='31/12/2026',NEW='زر الإعدادات، تسجيل اسم الموظف مرة واحدة وإضافته للتقرير تلقائياً، تاريخ التقرير الأسبوعي بالميلادي، صيغة إرسال جديدة للاستبيان والتقرير الأسبوعي، حفظ الاستبيانات والتقرير الأسبوعي، تحويل التاريخ الميلادي إلى هجري تلقائياً، شاشة اختيار، استبيان العميل مع حفظ المسودة، إظهار العمر، خط أكبر ووضع ليلي.';
 $('home').insertAdjacentHTML('beforeend',`<section id="news"><b style="direction:rtl">وش الجديد</b><span>${NEW}</span><button id="okn">تمام</button></section><button id="big"></button><button id="dk">وضع ليلي / نهاري</button>`);
 $('news').hidden=get('seen')==VER;$('okn').onclick=()=>{put('seen',VER);$('news').hidden=true};
 let big=get('big')=='1';
@@ -370,6 +370,9 @@ $('nyes').onclick=()=>{put('emp',pending);useName();show($('home'))};
 $('nno').onclick=()=>{$('ncf').hidden=true;$('nok').hidden=false};
 $('chg').onclick=()=>{$('cbox').hidden=!$('cbox').hidden;$('code').value='';$('cerr').textContent=''};
 $('cok').onclick=()=>{if(num($('code').value.trim())!='8888'){$('cerr').textContent='الرمز غير صحيح';return}$('cbox').hidden=true;ask()};
+$('home').insertAdjacentHTML('beforeend','<button id="setb">⚙️ الإعدادات</button><section id="setp" hidden></section>');
+['chg','cbox','big','dk'].forEach(i=>$('setp').append($(i)));
+$('setb').onclick=()=>{$('setp').hidden=!$('setp').hidden;$('cbox').hidden=true};
 if(get('emp')){useName();show($('home'))}else ask();
 })();
 </script>
