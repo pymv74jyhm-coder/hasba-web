@@ -315,10 +315,10 @@ $('cp2').onclick=()=>{run();if(ready)record();if(ready)navigator.clipboard.write
 $('sd').onclick=()=>{run();if(ready)record();if(ready)location.href='https://wa.me/?text='+encodeURIComponent(msg)};
 const calc=document.querySelector('main:not(#home):not(#sv1)');
 const back=document.createElement('button');back.textContent='رجوع';calc.prepend(back);
-const show=x=>{[$('home'),$('sv1'),calc].forEach(e=>e.hidden=e!==x);if($('rp'))$('rp').hidden=x!==$('rp')};
+const show=x=>{[$('home'),$('sv1'),calc].forEach(e=>e.hidden=e!==x);if($('rp'))$('rp').hidden=x!==$('rp');if($('nmv'))$('nmv').hidden=x!==$('nmv')};
 $('goC').onclick=()=>show(calc);$('goS').onclick=()=>{show($('sv1'));run()};back.onclick=$('back1').onclick=()=>show($('home'));
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}};
-const VER='1.6',DATE='31/12/2026',NEW='تاريخ التقرير الأسبوعي بالميلادي، صيغة إرسال جديدة للاستبيان والتقرير الأسبوعي، حفظ الاستبيانات والتقرير الأسبوعي، تحويل التاريخ الميلادي إلى هجري تلقائياً، شاشة اختيار، استبيان العميل مع حفظ المسودة، إظهار العمر، خط أكبر ووضع ليلي.';
+const VER='1.7',DATE='31/12/2026',NEW='تسجيل اسم الموظف مرة واحدة وإضافته للتقرير تلقائياً، تاريخ التقرير الأسبوعي بالميلادي، صيغة إرسال جديدة للاستبيان والتقرير الأسبوعي، حفظ الاستبيانات والتقرير الأسبوعي، تحويل التاريخ الميلادي إلى هجري تلقائياً، شاشة اختيار، استبيان العميل مع حفظ المسودة، إظهار العمر، خط أكبر ووضع ليلي.';
 $('home').insertAdjacentHTML('beforeend',`<section id="news"><b style="direction:rtl">وش الجديد</b><span>${NEW}</span><button id="okn">تمام</button></section><button id="big"></button><button id="dk">وضع ليلي / نهاري</button>`);
 $('news').hidden=get('seen')==VER;$('okn').onclick=()=>{put('seen',VER);$('news').hidden=true};
 let big=get('big')=='1';
@@ -355,7 +355,22 @@ $('back2').onclick=()=>{hideRp();show($('home'))};
 $('en').value=get('emp2')||'';$('en').oninput=()=>{put('emp2',$('en').value);draw()};
 $('wn').onchange=draw;
 $('rsend').onclick=()=>{draw();location.href='https://wa.me/?text='+encodeURIComponent(report)};
-show($('home'));
+document.body.insertAdjacentHTML('afterbegin','<main id="nmv" hidden><h1>أهلاً بك</h1><section><label>اكتب اسمك الأول والأخير<input id="nin" class="tx"></label><small id="nerr" class="er"></small><button id="nok">متابعة</button><div id="ncf" hidden><p id="nq"></p><button id="nyes">نعم، صحيح</button><button id="nno">تعديل</button></div></section></main>');
+$('home').insertAdjacentHTML('beforeend','<button id="chg">تغيير الاسم</button><div id="cbox" hidden><input id="code" class="tx" inputmode="numeric" placeholder="رمز التغيير" aria-label="رمز التغيير"><button id="cok">تأكيد الرمز</button><small id="cerr" class="er"></small></div>');
+const hello=document.createElement('p');$('home').prepend(hello);
+$('en').parentElement.hidden=true;
+function useName(){const n=get('emp')||'';hello.textContent='هلا '+n;$('en').value=n}
+function ask(){$('nin').value=get('emp')||'';$('nerr').textContent='';$('ncf').hidden=true;$('nok').hidden=false;show($('nmv'))}
+let pending='';
+$('nok').onclick=()=>{pending=$('nin').value.trim().replace(/\s+/g,' ');
+ if(!/^[^\d٠-٩]{2,}\s+[^\d٠-٩]{2,}/.test(pending)){$('nerr').textContent='اكتب الاسم الأول والأخير بدون أرقام';return}
+ $('nerr').textContent='';$('nq').textContent='اسمك: '+pending+'، صحيح؟';$('ncf').hidden=false;$('nok').hidden=true};
+$('nin').oninput=()=>{$('ncf').hidden=true;$('nok').hidden=false};
+$('nyes').onclick=()=>{put('emp',pending);useName();show($('home'))};
+$('nno').onclick=()=>{$('ncf').hidden=true;$('nok').hidden=false};
+$('chg').onclick=()=>{$('cbox').hidden=!$('cbox').hidden;$('code').value='';$('cerr').textContent=''};
+$('cok').onclick=()=>{if(num($('code').value.trim())!='8888'){$('cerr').textContent='الرمز غير صحيح';return}$('cbox').hidden=true;ask()};
+if(get('emp')){useName();show($('home'))}else ask();
 })();
 </script>
 </body></html>
