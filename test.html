@@ -318,7 +318,7 @@ const back=document.createElement('button');back.textContent='رجوع';calc.pre
 const show=x=>{[$('home'),$('sv1'),calc].forEach(e=>e.hidden=e!==x);if($('rp'))$('rp').hidden=x!==$('rp');if($('nmv'))$('nmv').hidden=x!==$('nmv');if($('vs'))$('vs').hidden=x!==$('vs');if($('hp'))$('hp').hidden=x!==$('hp')};
 $('goC').onclick=()=>show(calc);$('goS').onclick=()=>{show($('sv1'));run()};back.onclick=$('back1').onclick=()=>show($('home'));
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}};
-const VER='3.1',DATE='31/12/2026',NEW='تسجيل دخول ولوحة مدير وإضافة موظفين، موعد زيارة العميل في نموذج الزيارة، دليل الموظف في الإعدادات، موقع المكتب صار مطلوباً في نموذج الزيارة، نموذج زيارة العميل، زر الإعدادات، تسجيل اسم الموظف مرة واحدة وإضافته للتقرير تلقائياً، تاريخ التقرير الأسبوعي بالميلادي، صيغة إرسال جديدة للاستبيان والتقرير الأسبوعي، حفظ الاستبيانات والتقرير الأسبوعي، تحويل التاريخ الميلادي إلى هجري تلقائياً، شاشة اختيار، استبيان العميل مع حفظ المسودة، إظهار العمر، خط أكبر ووضع ليلي.';
+const VER='3.2',DATE='31/12/2026',NEW='تسجيل دخول ولوحة مدير وإضافة موظفين، موعد زيارة العميل في نموذج الزيارة، دليل الموظف في الإعدادات، موقع المكتب صار مطلوباً في نموذج الزيارة، نموذج زيارة العميل، زر الإعدادات، تسجيل اسم الموظف مرة واحدة وإضافته للتقرير تلقائياً، تاريخ التقرير الأسبوعي بالميلادي، صيغة إرسال جديدة للاستبيان والتقرير الأسبوعي، حفظ الاستبيانات والتقرير الأسبوعي، تحويل التاريخ الميلادي إلى هجري تلقائياً، شاشة اختيار، استبيان العميل مع حفظ المسودة، إظهار العمر، خط أكبر ووضع ليلي.';
 $('home').insertAdjacentHTML('beforeend',`<section id="news"><b style="direction:rtl">وش الجديد</b><span>${NEW}</span><button id="okn">تمام</button></section><button id="big"></button><button id="dk">وضع ليلي / نهاري</button>`);
 $('news').hidden=get('seen')==VER;$('okn').onclick=()=>{put('seen',VER);$('news').hidden=true};
 let big=get('big')=='1';
@@ -431,14 +431,14 @@ function apply(){
  if(prof.role=='admin'&&!$('goA')){$('home').insertAdjacentHTML('beforeend','<button id="goA">👤 لوحة المدير</button>');$('goA').onclick=admin}
 }
 const row=(text,btns)=>{const d=document.createElement('div');d.style.cssText='border-bottom:1px solid #8884;padding:8px 0';const s=document.createElement('div');s.style.whiteSpace='pre-wrap';s.textContent=text;d.append(s);btns.forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;d.append(b)});return d};
-let SV=[];
+let SV=[],N={};
 const day=t=>new Date(t).toLocaleDateString('en-GB');
 const toggle=(r,msg)=>['عرض',()=>{const t=r.firstChild;if(!r.dataset.o){r.dataset.o=t.textContent;t.textContent+='\n\n'+msg}else{t.textContent=r.dataset.o;delete r.dataset.o}}];
 function item(head,msg){const r=row(head,[]);const[t,f]=toggle(r,msg),b=document.createElement('button');b.textContent=t;b.onclick=f;r.append(b);return r}
 function list(){
  const q=$('fq').value.trim(),e=$('fe').value;
  const L=SV.filter(x=>(!e||x.uid==e)&&(!q||x.name.includes(q)));
- $('as').replaceChildren(...L.slice(0,200).map(x=>item(`${x.emp} ← ${x.name} - ${day(x.id)}${x.edited?' (معدّل)':''}`,x.msg)));
+ $('as').replaceChildren(...L.slice(0,200).map(x=>item(`${N[x.uid]||x.emp} ← ${x.name} - ${day(x.id)}${x.edited?' (معدّل)':''}`,x.msg)));
  if(!L.length)$('as').textContent='لا يوجد';
 }
 $('fq').oninput=$('fe').onchange=list;
@@ -446,11 +446,11 @@ async function admin(){
  $('adm').hidden=false;$('au').textContent=$('as').textContent=$('av').textContent='جاري التحميل...';
  try{
   const u=await db.collection('users').get(),s=await db.collection('surveys').orderBy('id','desc').limit(1000).get();
-  SV=s.docs.map(d=>d.data());
+  SV=s.docs.map(d=>d.data());N={};u.docs.forEach(d=>N[d.id]=d.data().name);
   const n=new Date(),week=+new Date(n.getFullYear(),n.getMonth(),n.getDate()-n.getDay()),month=+new Date(n.getFullYear(),n.getMonth(),1);
   const count=(id,from)=>SV.filter(x=>x.uid==id&&x.id>=from).length;
   $('au').replaceChildren(...u.docs.map(d=>{const x=d.data(),p=x.perms||{},up=async o=>{try{await d.ref.update(o);admin()}catch(e){alert('تعذر التحديث')}};
-   const head=`${x.name}${x.role=='admin'?' (مدير)':''}\n${x.email}\nهذا الأسبوع: ${count(d.id,week)} | هذا الشهر: ${count(d.id,month)}`;
+   const head=`${x.name}${x.role=='admin'?' (مدير)':''}\nهذا الأسبوع: ${count(d.id,week)} | هذا الشهر: ${count(d.id,month)}`;
    if(x.role=='admin')return row(head,[]);
    return row(head,[[x.active?'✅ مفعّل':'⛔ موقوف',()=>up({active:!x.active})],...[['calc','الحاسبة'],['survey','الاستبيان'],['visit','الزيارة'],['report','التقرير']].map(([k,t])=>[`${p[k]===false?'❌':'✅'} ${t}`,()=>up({['perms.'+k]:p[k]===false})])])}));
   const keep=$('fe').value;
@@ -459,7 +459,7 @@ async function admin(){
  }catch(e){$('au').textContent='تعذر التحميل';$('as').textContent=''}
  try{
   const v=await db.collection('visits').orderBy('at','desc').limit(200).get();
-  $('av').replaceChildren(...v.docs.map(d=>{const x=d.data();return item(`${x.emp} ← ${x.name} - ${day(x.at)}`,x.msg)}));
+  $('av').replaceChildren(...v.docs.map(d=>{const x=d.data();return item(`${N[x.uid]||x.emp} ← ${x.name} - ${day(x.at)}`,x.msg)}));
   if(!v.docs.length)$('av').textContent='لا يوجد';
  }catch(e){$('av').textContent='تعذر التحميل، تأكد من نشر القواعد الجديدة'}
 }
@@ -501,6 +501,7 @@ auth.onAuthStateChanged(async u=>{
   if(!prof.active){say('حسابك بانتظار تفعيل المدير');return}
   if(ls.getItem('owner')&&ls.getItem('owner')!=u.uid)['log','draft','cur'].forEach(k=>ls.removeItem(k));
   if(ls.getItem('owner')!=u.uid){ls.setItem('owner',u.uid)}
+  if(prof.role=='admin'&&String(prof.name).includes('@')){try{await ref.update({name:'مهند أبو ماهر'});prof.name='مهند أبو ماهر'}catch(e){}}
   apply();if($('nmv')&&!$('nmv').hidden){$('nmv').hidden=true;$('home').hidden=false}await pull();await push();$('gate').hidden=true;
  }catch(e){say('تعذر التحقق: '+(e.code||e.message))}
 });
