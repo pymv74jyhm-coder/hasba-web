@@ -485,7 +485,7 @@ let lastVisit='';
  if(msg===lastVisit)return;lastVisit=msg;
  try{await db.collection('visits').add({uid:me.uid,emp:prof.name,name:f('vn'),msg,at:Date.now()})}catch(e){lastVisit='';console.warn(e)}
 }));
-$('fp').onclick=async()=>{const m=$('le').value.trim();if(!m){say('اكتب إيميلك أولاً');return}try{await auth.sendPasswordResetEmail(m);say('إذا كان الإيميل مسجلاً، بيوصلك رابط التغيير')}catch(e){say('تعذر الإرسال، تأكد من الإيميل')}};
+$('fp').onclick=async()=>{const m=$('le').value.trim();if(!m){say('اكتب إيميلك أولاً');return}if(!m.includes('@')){say('اطلب من المدير يغير لك كلمة المرور');return}try{await auth.sendPasswordResetEmail(m);say('إذا كان الإيميل مسجلاً، بيوصلك رابط التغيير')}catch(e){say('تعذر الإرسال، تأكد من الإيميل')}};
 $('ax').onclick=()=>$('adm').hidden=true;
 $('lb').onclick=async()=>{say('جاري الدخول...');try{await auth.signInWithEmailAndPassword(((u)=>u.includes('@')?u:u+'@hasba.app')($('le').value.trim().toLowerCase()),$('lp').value)}catch(e){say('الإيميل أو كلمة المرور غير صحيحة')}};
 $('lo').onclick=()=>auth.signOut();
@@ -499,8 +499,14 @@ auth.onAuthStateChanged(async u=>{
   if(!d.exists){await ref.set({name:$('ln').value.trim()||ls.getItem('emp')||u.email,email:u.email,role:'emp',active:false,perms:{}});d=await ref.get()}
   prof=d.data();
   if(!prof.active){say('حسابك بانتظار تفعيل المدير');return}
-  if(ls.getItem('owner')&&ls.getItem('owner')!=u.uid)['log','draft','cur'].forEach(k=>ls.removeItem(k));
-  if(ls.getItem('owner')!=u.uid){ls.setItem('owner',u.uid)}
+  const old=ls.getItem('owner');
+  if(old&&old!=u.uid){
+   ['log','clients','svDraft'].forEach(k=>{const now=ls.getItem(k),mine=ls.getItem(k+'_'+u.uid);
+    if(now!==null)ls.setItem(k+'_'+old,now);
+    if(mine!==null)ls.setItem(k,mine);else ls.removeItem(k)});
+   ls.removeItem('cur');ls.setItem('owner',u.uid);location.reload();return;
+  }
+  ls.setItem('owner',u.uid);
   if(prof.role=='admin'&&String(prof.name).includes('@')){try{await ref.update({name:'مهند أبو ماهر'});prof.name='مهند أبو ماهر'}catch(e){}}
   apply();if($('nmv')&&!$('nmv').hidden){$('nmv').hidden=true;$('home').hidden=false}await pull();await push();$('gate').hidden=true;
  }catch(e){say('تعذر التحقق: '+(e.code||e.message))}
