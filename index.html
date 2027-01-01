@@ -36,7 +36,8 @@ textarea{font:inherit;font-size:18px;padding:8px 10px;border:1px solid var(--lin
 .tabs,.perm{display:grid;gap:6px}.tabs{grid-template-columns:repeat(3,1fr)}.perm{grid-template-columns:repeat(2,1fr)}
 .tabs button[aria-pressed=true]{background:var(--accent);color:var(--on)}
 .gh{margin:18px 0 8px;padding:8px;border-radius:8px;background:var(--accent);color:var(--on);font-size:18px;text-align:center}
-.emp{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
+.emp{border:1px solid var(--line);border-radius:10px;padding:0 12px;margin-bottom:8px}
+.emp summary{cursor:pointer;padding:12px 0;font-weight:bold}.emp[open]{padding-bottom:12px}.emp[open]>*+*{margin-top:8px}
 </style>
 <main>
 <h1>حاسبة التمويل والسداد</h1>
@@ -323,7 +324,7 @@ const back=document.createElement('button');back.textContent='رجوع';calc.pre
 const show=x=>{[$('home'),$('sv1'),calc].forEach(e=>e.hidden=e!==x);if($('rp'))$('rp').hidden=x!==$('rp');if($('nmv'))$('nmv').hidden=x!==$('nmv');if($('vs'))$('vs').hidden=x!==$('vs');if($('hp'))$('hp').hidden=x!==$('hp')};
 $('goC').onclick=()=>show(calc);$('goS').onclick=()=>{show($('sv1'));run()};back.onclick=$('back1').onclick=()=>show($('home'));
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}};
-const VER='3.3',DATE='1/1/2027',NEW='تقرير PDF لكل الموظفين وإنهاء الأسبوع من لوحة المدير، تسجيل دخول ولوحة مدير وإضافة موظفين، موعد زيارة العميل في نموذج الزيارة، دليل الموظف في الإعدادات، موقع المكتب صار مطلوباً في نموذج الزيارة، نموذج زيارة العميل، زر الإعدادات، تسجيل اسم الموظف مرة واحدة وإضافته للتقرير تلقائياً، تاريخ التقرير الأسبوعي بالميلادي، صيغة إرسال جديدة للاستبيان والتقرير الأسبوعي، حفظ الاستبيانات والتقرير الأسبوعي، تحويل التاريخ الميلادي إلى هجري تلقائياً، شاشة اختيار، استبيان العميل مع حفظ المسودة، إظهار العمر، خط أكبر ووضع ليلي.';
+const VER='3.4',DATE='1/1/2027',NEW='تنظيم الموظفين حسب المجموعة (أ / ب) وتفتح خيارات الموظف بالضغط على اسمه، وفي نموذج الزيارة خانة ملاحظات وترتيب جديد.';
 $('home').insertAdjacentHTML('beforeend',`<section id="news"><b style="direction:rtl">وش الجديد</b><span>${NEW}</span><button id="okn">تمام</button></section><button id="big"></button><button id="dk">وضع ليلي / نهاري</button>`);
 $('news').hidden=get('seen')==VER;$('okn').onclick=()=>{put('seen',VER);$('news').hidden=true};
 let big=get('big')=='1';
@@ -468,8 +469,9 @@ async function admin(){
   const U=u.docs.filter(d=>!d.data().deleted);
   const card=d=>{const x=d.data(),p=x.perms||{},up=async o=>{try{await d.ref.update(o);admin()}catch(e){alert('تعذر التحديث')}};
    const el=(cls,btns=[])=>{const e=document.createElement('div');e.className=cls;btns.forEach(([t,f])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;e.append(b)});return e};
-   const box=el('emp'),name=document.createElement('strong'),info=el(''),g=x.group==2?2:1;
+   const box=document.createElement('details'),name=document.createElement('summary'),info=el(''),g=x.group==2?2:1;
    name.textContent=x.name+(x.role=='admin'?' (مدير)':'');info.textContent='استبيانات التقرير الحالي: '+count(d.id);
+   box.className='emp';box.open=OPEN.has(d.id);box.ontoggle=()=>box.open?OPEN.add(d.id):OPEN.delete(d.id);
    const top=[[`نقل إلى المجموعة ${g==1?'ب':'أ'}`,()=>up({group:g==1?2:1})]];
    if(x.role!='admin')top.unshift([x.active?'✅ مفعّل':'⛔ موقوف',()=>up({active:!x.active})]);
    box.append(name,info,el('perm',top));
@@ -492,7 +494,7 @@ async function admin(){
   if(!V.length)$('av').textContent='لا يوجد';
  }catch(e){$('av').textContent='تعذر التحميل، تأكد من نشر القواعد الجديدة'}
 }
-let DATA=null,DONE=null,GF=0,EMP=()=>{};
+let DATA=null,DONE=null,GF=0,EMP=()=>{};const OPEN=new Set();
 $('gt').onclick=e=>{const b=e.target.closest('button');if(!b)return;GF=+b.dataset.g;[...$('gt').children].forEach(c=>c.setAttribute('aria-pressed',c===b));EMP()};
 const PW=1240,PH=1754,NAVY='#1f3864';
 function thursday(){const n=new Date();n.setDate(n.getDate()-(n.getDay()+3)%7);return `${n.getDate()}/${n.getMonth()+1}/${n.getFullYear()}`}
