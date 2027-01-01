@@ -324,7 +324,7 @@ const back=document.createElement('button');back.textContent='رجوع';calc.pre
 const show=x=>{[$('home'),$('sv1'),calc].forEach(e=>e.hidden=e!==x);if($('rp'))$('rp').hidden=x!==$('rp');if($('nmv'))$('nmv').hidden=x!==$('nmv');if($('vs'))$('vs').hidden=x!==$('vs');if($('hp'))$('hp').hidden=x!==$('hp')};
 $('goC').onclick=()=>show(calc);$('goS').onclick=()=>{show($('sv1'));run()};back.onclick=$('back1').onclick=()=>show($('home'));
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}};
-const VER='3.5',DATE='1/1/2027',NEW='أدوار جديدة: مشرف يشوف استبيانات ونماذج الكل، وموظف حسبة يشوف الاستبيانات ويرسل التقرير PDF.';
+const VER='3.6',DATE='1/1/2027',NEW='شلنا خانة الاسم من شاشة تسجيل الدخول.';
 $('home').insertAdjacentHTML('beforeend',`<section id="news"><b style="direction:rtl">وش الجديد</b><span>${NEW}</span><button id="okn">تمام</button></section><button id="big"></button><button id="dk">وضع ليلي / نهاري</button>`);
 $('news').hidden=get('seen')==VER;$('okn').onclick=()=>{put('seen',VER);$('news').hidden=true};
 let big=get('big')=='1';
@@ -403,7 +403,7 @@ $('helpb').onclick=()=>{show($('hp'));scrollTo(0,0)};$('back4').onclick=()=>show
 if(get('emp')){useName();show($('home'))}else ask();
 })();
 </script>
-<div id="gate" style="position:fixed;inset:0;z-index:99;background:var(--bg,#0e1613);overflow:auto;padding:24px"><h1>تسجيل الدخول</h1><section><label>اسمك (أول مرة فقط)<input id="ln" class="tx"></label><label>الإيميل<input id="le" type="email" class="tx" autocomplete="username" autocapitalize="none" autocorrect="off"></label><label>كلمة المرور<input id="lp" type="password" class="tx" autocomplete="current-password"></label><button id="lb">دخول</button><button id="fp">نسيت كلمة المرور</button><small id="lm" class="er" role="status">جاري التحميل...</small><button id="lo" hidden>خروج</button></section></div>
+<div id="gate" style="position:fixed;inset:0;z-index:99;background:var(--bg,#0e1613);overflow:auto;padding:24px"><h1>تسجيل الدخول</h1><section><label>الإيميل<input id="le" type="email" class="tx" autocomplete="username" autocapitalize="none" autocorrect="off"></label><label>كلمة المرور<input id="lp" type="password" class="tx" autocomplete="current-password"></label><button id="lb">دخول</button><button id="fp">نسيت كلمة المرور</button><small id="lm" class="er" role="status">جاري التحميل...</small><button id="lo" hidden>خروج</button></section></div>
 <div id="adm" hidden style="position:fixed;inset:0;z-index:98;background:var(--bg,#0e1613);overflow:auto;padding:24px"><button id="ax">رجوع</button><h1>لوحة المدير</h1><section><b>إضافة موظف</b><label>الاسم<input id="nn" class="tx"></label><label>الإيميل<input id="ne" type="email" class="tx" autocomplete="off"></label><label>كلمة المرور (6 خانات أو أكثر)<input id="np" type="text" class="tx" autocomplete="off"></label><button id="nb">إضافة وتفعيل</button><small id="nm2" class="er" role="status"></small></section><section><b>التقرير الأسبوعي لكل الموظفين</b><button id="pdf" disabled>📄 إرسال التقرير PDF</button><button id="endw" disabled>إنهاء الأسبوع</button><small id="pm" class="er" role="status"></small></section><section><b>الموظفين والإحصائية</b><div class="tabs" id="gt"><button data-g="0" aria-pressed="true">الكل</button><button data-g="1" aria-pressed="false">المجموعة أ</button><button data-g="2" aria-pressed="false">المجموعة ب</button></div><div id="au"></div></section><section><b>الاستبيانات</b><input id="fq" class="tx" placeholder="بحث باسم العميل" aria-label="بحث باسم العميل"><select id="fe" aria-label="الموظف"></select><div id="as"></div></section><section><b>نماذج الزيارة</b><div id="av"></div></section></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -622,7 +622,7 @@ auth.onAuthStateChanged(async u=>{
  say('جاري التحقق...');
  try{
   const ref=db.collection('users').doc(u.uid);let d=await ref.get();
-  if(!d.exists){await ref.set({name:$('ln').value.trim()||ls.getItem('emp')||u.email,email:u.email,role:'emp',active:false,perms:{}});d=await ref.get()}
+  if(!d.exists){await ref.set({name:ls.getItem('emp')||u.email,email:u.email,role:'emp',active:false,perms:{}});d=await ref.get()}
   prof=d.data();
   if(!prof.active){say('حسابك بانتظار تفعيل المدير');return}
   const old=ls.getItem('owner');
