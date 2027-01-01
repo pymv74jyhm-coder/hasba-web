@@ -32,6 +32,11 @@ button:disabled{opacity:.45}
 .btn{display:block;text-align:center;text-decoration:none;padding:10px;border-radius:8px;border:1px solid var(--accent);color:var(--accent)}
 button{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--accent);background:transparent;color:var(--accent)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+textarea{font:inherit;font-size:18px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);resize:vertical}
+.tabs,.perm{display:grid;gap:6px}.tabs{grid-template-columns:repeat(3,1fr)}.perm{grid-template-columns:repeat(2,1fr)}
+.tabs button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+.gh{margin:18px 0 8px;padding:8px;border-radius:8px;background:var(--accent);color:var(--on);font-size:18px;text-align:center}
+.emp{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
 </style>
 <main>
 <h1>حاسبة التمويل والسداد</h1>
@@ -375,17 +380,17 @@ $('home').insertAdjacentHTML('beforeend','<button id="setb">⚙️ الإعدا�
 ['chg','cbox','big','dk'].forEach(i=>$('setp').append($(i)));
 $('setb').onclick=()=>{$('setp').hidden=!$('setp').hidden;$('cbox').hidden=true};
 $('goS').insertAdjacentHTML('afterend','<button id="goV">نموذج زيارة العميل</button>');
-document.body.insertAdjacentHTML('afterbegin','<main id="vs" hidden><button id="back3">رجوع</button><h1>نموذج زيارة العميل</h1><section><label>اسم العميل<input id="vn" class="tx"></label><label>رقم الجوال<input id="vp" type="tel"></label><label>موقع العميل (اكتبه أو الصق الرابط)<input id="vl" class="tx"></label><label>موقع المكتب<input id="vo" class="tx" placeholder="مثال: الرياض، حي الياسمين"></label><label>اسم الموظف المسؤول<input id="ve" class="tx" readonly></label><label>الغرض من الزيارة<input id="vr" class="tx"></label><label>موعد زيارة العميل<input id="vwhen" class="tx" placeholder="مثال: بكرا الظهر الساعة 1"></label></section><small id="vm" class="er"></small><button id="vc">نسخ النموذج</button><button id="vsd">إرسال للمشرف</button></main>');
+document.body.insertAdjacentHTML('afterbegin','<main id="vs" hidden><button id="back3">رجوع</button><h1>نموذج زيارة العميل</h1><section><label>اسم العميل<input id="vn" class="tx"></label><label>رقم الجوال<input id="vp" type="tel"></label><label>موقع العميل (اكتبه أو الصق الرابط)<input id="vl" class="tx"></label><label>موقع المكتب<input id="vo" class="tx" placeholder="مثال: الرياض، حي الياسمين"></label><label>اسم الموظف المسؤول<input id="ve" class="tx" readonly></label><label>موعد زيارة العميل<input id="vwhen" class="tx" placeholder="مثال: بكرا الظهر الساعة 1"></label><label>الغرض من الزيارة<input id="vr" class="tx"></label><label>الملاحظات (اختياري)<textarea id="vnote" rows="3"></textarea></label></section><small id="vm" class="er"></small><button id="vc">نسخ النموذج</button><button id="vsd">إرسال للمشرف</button></main>');
 function visit(){
  const t=i=>$(i).value.trim(),p=num(t('vp')),miss=[];
  if(!t('vn'))miss.push('اسم العميل');
  if(!/^(05\d{8}|(\+|00)?9665\d{8})$/.test(p))miss.push('رقم جوال صحيح (05xxxxxxxx)');
  if(!t('vl'))miss.push('موقع العميل');
  if(!t('vo'))miss.push('موقع المكتب');
- if(!t('vr'))miss.push('الغرض من الزيارة');
  if(!t('vwhen'))miss.push('موعد زيارة العميل');
+ if(!t('vr'))miss.push('الغرض من الزيارة');
  $('vm').textContent=miss.length?'ناقص: '+miss.join('، '):'';
- return miss.length?'':['1. اسم العميل: '+t('vn'),'2. رقم الجوال: '+p,'3. موقع العميل: '+t('vl'),'4. موقع المكتب: '+t('vo'),'5. اسم الموظف المسؤول: '+t('ve'),'6. الغرض من الزيارة: '+t('vr'),'7. موعد زيارة العميل: '+t('vwhen')].join('\n');
+ return miss.length?'':['1. اسم العميل: '+t('vn'),'2. رقم الجوال: '+p,'3. موقع العميل: '+t('vl'),'4. موقع المكتب: '+t('vo'),'5. اسم الموظف المسؤول: '+t('ve'),'6. موعد زيارة العميل: '+t('vwhen'),'7. الغرض من الزيارة: '+t('vr'),...(t('vnote')?['8. الملاحظات: '+t('vnote')]:[])].join('\n');
 }
 $('goV').onclick=()=>{$('ve').value=get('emp')||'';$('vm').textContent='';show($('vs'))};
 $('back3').onclick=()=>show($('home'));
@@ -398,7 +403,7 @@ if(get('emp')){useName();show($('home'))}else ask();
 })();
 </script>
 <div id="gate" style="position:fixed;inset:0;z-index:99;background:var(--bg,#0e1613);overflow:auto;padding:24px"><h1>تسجيل الدخول</h1><section><label>اسمك (أول مرة فقط)<input id="ln" class="tx"></label><label>الإيميل<input id="le" type="email" class="tx" autocomplete="username" autocapitalize="none" autocorrect="off"></label><label>كلمة المرور<input id="lp" type="password" class="tx" autocomplete="current-password"></label><button id="lb">دخول</button><button id="fp">نسيت كلمة المرور</button><small id="lm" class="er" role="status">جاري التحميل...</small><button id="lo" hidden>خروج</button></section></div>
-<div id="adm" hidden style="position:fixed;inset:0;z-index:98;background:var(--bg,#0e1613);overflow:auto;padding:24px"><button id="ax">رجوع</button><h1>لوحة المدير</h1><section><b>إضافة موظف</b><label>الاسم<input id="nn" class="tx"></label><label>الإيميل<input id="ne" type="email" class="tx" autocomplete="off"></label><label>كلمة المرور (6 خانات أو أكثر)<input id="np" type="text" class="tx" autocomplete="off"></label><button id="nb">إضافة وتفعيل</button><small id="nm2" class="er" role="status"></small></section><section><b>التقرير الأسبوعي لكل الموظفين</b><button id="pdf" disabled>📄 إرسال التقرير PDF</button><button id="endw" disabled>إنهاء الأسبوع</button><small id="pm" class="er" role="status"></small></section><section><b>الموظفين والإحصائية</b><div id="au"></div></section><section><b>الاستبيانات</b><input id="fq" class="tx" placeholder="بحث باسم العميل" aria-label="بحث باسم العميل"><select id="fe" aria-label="الموظف"></select><div id="as"></div></section><section><b>نماذج الزيارة</b><div id="av"></div></section></div>
+<div id="adm" hidden style="position:fixed;inset:0;z-index:98;background:var(--bg,#0e1613);overflow:auto;padding:24px"><button id="ax">رجوع</button><h1>لوحة المدير</h1><section><b>إضافة موظف</b><label>الاسم<input id="nn" class="tx"></label><label>الإيميل<input id="ne" type="email" class="tx" autocomplete="off"></label><label>كلمة المرور (6 خانات أو أكثر)<input id="np" type="text" class="tx" autocomplete="off"></label><button id="nb">إضافة وتفعيل</button><small id="nm2" class="er" role="status"></small></section><section><b>التقرير الأسبوعي لكل الموظفين</b><button id="pdf" disabled>📄 إرسال التقرير PDF</button><button id="endw" disabled>إنهاء الأسبوع</button><small id="pm" class="er" role="status"></small></section><section><b>الموظفين والإحصائية</b><div class="tabs" id="gt"><button data-g="0" aria-pressed="true">الكل</button><button data-g="1" aria-pressed="false">المجموعة أ</button><button data-g="2" aria-pressed="false">المجموعة ب</button></div><div id="au"></div></section><section><b>الاستبيانات</b><input id="fq" class="tx" placeholder="بحث باسم العميل" aria-label="بحث باسم العميل"><select id="fe" aria-label="الموظف"></select><div id="as"></div></section><section><b>نماذج الزيارة</b><div id="av"></div></section></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -461,11 +466,20 @@ async function admin(){
   SV=s.docs.filter(d=>!d.data().deleted&&!d.data().closed).map(d=>({...d.data(),_ref:d.ref}));N={};u.docs.forEach(d=>N[d.id]=d.data().name);
   const count=id=>SV.filter(x=>x.uid==id).length;
   const U=u.docs.filter(d=>!d.data().deleted);
-  $('au').replaceChildren(...U.map(d=>{const x=d.data(),p=x.perms||{},up=async o=>{try{await d.ref.update(o);admin()}catch(e){alert('تعذر التحديث')}};
-   const head=`${x.name}${x.role=='admin'?' (مدير)':''}\nاستبيانات التقرير الحالي: ${count(d.id)}`;
-   const g=x.group||1,gb=[`المجموعة: ${g}`,()=>up({group:g==1?2:1})];
-   if(x.role=='admin')return row(head,[gb]);
-   return row(head,[gb,[x.active?'✅ مفعّل':'⛔ موقوف',()=>up({active:!x.active})],...[['calc','الحاسبة'],['survey','الاستبيان'],['visit','الزيارة'],['report','التقرير']].map(([k,t])=>[`${p[k]===false?'❌':'✅'} ${t}`,()=>up({['perms.'+k]:p[k]===false})]),delBtn(()=>d.ref.update({deleted:true,active:false}))])}));
+  const card=d=>{const x=d.data(),p=x.perms||{},up=async o=>{try{await d.ref.update(o);admin()}catch(e){alert('تعذر التحديث')}};
+   const el=(cls,btns=[])=>{const e=document.createElement('div');e.className=cls;btns.forEach(([t,f])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;e.append(b)});return e};
+   const box=el('emp'),name=document.createElement('strong'),info=el(''),g=x.group==2?2:1;
+   name.textContent=x.name+(x.role=='admin'?' (مدير)':'');info.textContent='استبيانات التقرير الحالي: '+count(d.id);
+   const top=[[`نقل إلى المجموعة ${g==1?'ب':'أ'}`,()=>up({group:g==1?2:1})]];
+   if(x.role!='admin')top.unshift([x.active?'✅ مفعّل':'⛔ موقوف',()=>up({active:!x.active})]);
+   box.append(name,info,el('perm',top));
+   if(x.role!='admin')box.append(el('perm',[['calc','الحاسبة'],['survey','الاستبيان'],['visit','الزيارة'],['report','التقرير']].map(([k,t])=>[`${p[k]===false?'❌':'✅'} ${t}`,()=>up({['perms.'+k]:p[k]===false})])),el('perm',[delBtn(()=>d.ref.update({deleted:true,active:false}))]));
+   return box};
+  EMP=()=>{$('au').replaceChildren();(GF?[GF]:[1,2]).forEach(g=>{
+   const L=U.filter(d=>(d.data().group==2?2:1)==g),h=document.createElement('h2');
+   h.className='gh';h.textContent=`المجموعة ${g==1?'أ':'ب'} (${L.length})`;$('au').append(h,...L.map(card));
+   if(!L.length)$('au').append('لا يوجد موظفين')})};
+  EMP();
   const keep=$('fe').value;
   $('fe').replaceChildren(new Option('كل الموظفين',''),...U.map(d=>new Option(d.data().name,d.id)));$('fe').value=keep;
   list();
@@ -478,7 +492,8 @@ async function admin(){
   if(!V.length)$('av').textContent='لا يوجد';
  }catch(e){$('av').textContent='تعذر التحميل، تأكد من نشر القواعد الجديدة'}
 }
-let DATA=null,DONE=null;
+let DATA=null,DONE=null,GF=0,EMP=()=>{};
+$('gt').onclick=e=>{const b=e.target.closest('button');if(!b)return;GF=+b.dataset.g;[...$('gt').children].forEach(c=>c.setAttribute('aria-pressed',c===b));EMP()};
 const PW=1240,PH=1754,NAVY='#1f3864';
 function thursday(){const n=new Date();n.setDate(n.getDate()-(n.getDay()+3)%7);return `${n.getDate()}/${n.getMonth()+1}/${n.getFullYear()}`}
 function cell(c,x,y,w,h,text,o={}){
@@ -500,10 +515,10 @@ function pages(){
    const cv=document.createElement('canvas');cv.width=PW;cv.height=PH;const c=cv.getContext('2d');
    c.fillStyle='#fff';c.fillRect(0,0,PW,PH);c.textAlign='center';c.textBaseline='middle';c.direction='rtl';
    let y=M;
-   cell(c,M,y,W,66,`تقرير العملاء الأسبوعي — المجموعة ${g} — الأسبوع المنتهي ${date}`,{bg:NAVY,fg:'#fff',bold:1,size:32});y+=66;
+   cell(c,M,y,W,66,`تقرير العملاء الأسبوعي — المجموعة ${g==1?'أ':'ب'} — الأسبوع المنتهي ${date}`,{bg:NAVY,fg:'#fff',bold:1,size:32});y+=66;
    if(first){
     const q=W/4;
-    [['الجهة',NAVY,'#fff'],[`المجموعة ${g}`,'#fff2cc'],['الأسبوع',NAVY,'#fff'],[date,'#fff2cc']].forEach(([t,bg,fg],i)=>cell(c,right-q*(i+1),y,q,44,t,{bg,fg,bold:1,size:22}));y+=44;
+    [['الجهة',NAVY,'#fff'],[`المجموعة ${g==1?'أ':'ب'}`,'#fff2cc'],['الأسبوع',NAVY,'#fff'],[date,'#fff2cc']].forEach(([t,bg,fg],i)=>cell(c,right-q*(i+1),y,q,44,t,{bg,fg,bold:1,size:22}));y+=44;
     cell(c,M,y,W,36,'إجمالي العملاء',{bg:'#d9e1f2',fg:'#555'});y+=36;
     cell(c,M,y,W,60,String(total),{bg:'#f2f2f2',fg:NAVY,bold:1,size:34});y+=80;
     const H=220,base=y+H,bw=Math.min(cw*.6,90);
@@ -584,7 +599,7 @@ $('nb').onclick=async()=>{
 let lastVisit='';
 ['vc','vsd'].forEach(i=>$(i).addEventListener('click',async()=>{
  if(!me||!prof||$('vm').textContent.startsWith('ناقص'))return;
- const f=k=>$(k).value.trim(),msg=['اسم العميل: '+f('vn'),'رقم الجوال: '+f('vp'),'موقع العميل: '+f('vl'),'موقع المكتب: '+f('vo'),'الموظف المسؤول: '+f('ve'),'الغرض: '+f('vr'),'الموعد: '+f('vwhen')].join('\n');
+ const f=k=>$(k).value.trim(),msg=['اسم العميل: '+f('vn'),'رقم الجوال: '+f('vp'),'موقع العميل: '+f('vl'),'موقع المكتب: '+f('vo'),'الموظف المسؤول: '+f('ve'),'الموعد: '+f('vwhen'),'الغرض: '+f('vr'),...(f('vnote')?['الملاحظات: '+f('vnote')]:[])].join('\n');
  if(msg===lastVisit)return;lastVisit=msg;
  try{await db.collection('visits').add({uid:me.uid,emp:prof.name,name:f('vn'),msg,at:Date.now()})}catch(e){lastVisit='';console.warn(e)}
 }));
