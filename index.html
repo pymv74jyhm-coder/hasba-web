@@ -324,7 +324,7 @@ const back=document.createElement('button');back.textContent='رجوع';calc.pre
 const show=x=>{[$('home'),$('sv1'),calc].forEach(e=>e.hidden=e!==x);if($('rp'))$('rp').hidden=x!==$('rp');if($('nmv'))$('nmv').hidden=x!==$('nmv');if($('vs'))$('vs').hidden=x!==$('vs');if($('hp'))$('hp').hidden=x!==$('hp')};
 $('goC').onclick=()=>show(calc);$('goS').onclick=()=>{show($('sv1'));run()};back.onclick=$('back1').onclick=()=>show($('home'));
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}};
-const VER='3.4',DATE='1/1/2027',NEW='تنظيم الموظفين حسب المجموعة (أ / ب) وتفتح خيارات الموظف بالضغط على اسمه، وفي نموذج الزيارة خانة ملاحظات وترتيب جديد.';
+const VER='3.5',DATE='1/1/2027',NEW='أدوار جديدة: مشرف يشوف استبيانات ونماذج الكل، وموظف حسبة يشوف الاستبيانات ويرسل التقرير PDF.';
 $('home').insertAdjacentHTML('beforeend',`<section id="news"><b style="direction:rtl">وش الجديد</b><span>${NEW}</span><button id="okn">تمام</button></section><button id="big"></button><button id="dk">وضع ليلي / نهاري</button>`);
 $('news').hidden=get('seen')==VER;$('okn').onclick=()=>{put('seen',VER);$('news').hidden=true};
 let big=get('big')=='1';
@@ -438,8 +438,10 @@ function apply(){
  $('chg').style.display='none';ls.setItem('since',String(prof.since||0));ls.setItem('emp',prof.name);
  const h=$('home').querySelector('p');if(h)h.textContent='هلا '+prof.name;
  $('en').value=prof.name;
- if(prof.role=='admin'&&!$('goA')){$('home').insertAdjacentHTML('beforeend','<button id="goA">👤 لوحة المدير</button>');$('goA').onclick=admin}
+ if($('goA'))$('goA').remove();
+  if(PANEL[prof.role]){$('home').insertAdjacentHTML('beforeend','<button id="goA"></button>');$('goA').textContent=PANEL[prof.role];$('goA').onclick=admin}
 }
+const ROLES={emp:'موظف',sup:'مشرف',acc:'موظف حسبة'},PANEL={admin:'👤 لوحة المدير',sup:'👤 لوحة المشرف',acc:'📊 الاستبيانات والتقرير'};
 const row=(text,btns)=>{const d=document.createElement('div');d.style.cssText='border-bottom:1px solid #8884;padding:8px 0';const s=document.createElement('div');s.style.whiteSpace='pre-wrap';s.textContent=text;d.append(s);btns.forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;d.append(b)});return d};
 let SV=[],N={};
 const day=t=>new Date(t).toLocaleDateString('en-GB');
@@ -448,7 +450,7 @@ const delBtn=f=>['حذف',async e=>{const b=e.target;
  b.disabled=true;try{await f();admin()}catch(x){b.disabled=false;b.textContent='تعذر الحذف'}}];
 function item(head,msg,ref){
  const box=document.createElement('div');box.textContent=msg;box.hidden=true;box.style.cssText='flex-basis:100%;white-space:pre-wrap';
- const d=row(head,[['عرض',()=>box.hidden=!box.hidden],delBtn(()=>ref.update({deleted:true}))]);
+ const d=row(head,[['عرض',()=>box.hidden=!box.hidden],...(prof.role=='admin'?[delBtn(()=>ref.update({deleted:true}))]:[])]);
  d.style.cssText+=';display:flex;flex-wrap:wrap;align-items:center;gap:8px';d.firstChild.style.flex='1 1 170px';
  d.append(box);return d}
 function list(){
@@ -460,6 +462,9 @@ function list(){
 $('fq').oninput=$('fe').onchange=list;
 async function admin(){
  $('adm').hidden=false;$('au').textContent=$('as').textContent=$('av').textContent='جاري التحميل...';
+  const r=prof.role,sec=i=>$(i).closest('section');
+  sec('nb').hidden=sec('au').hidden=r!='admin';sec('pdf').hidden=r=='sup';sec('av').hidden=r=='acc';$('endw').hidden=r!='admin';
+  $('adm').querySelector('h1').textContent=PANEL[r].replace(/^\S+ /,'');
  try{
   $('pdf').disabled=true;
   const u=await db.collection('users').get(),mine=u.docs.find(d=>d.id==me.uid),from=Math.max(((mine&&mine.data().since)||0)-WEEK,0);
@@ -470,11 +475,12 @@ async function admin(){
   const card=d=>{const x=d.data(),p=x.perms||{},up=async o=>{try{await d.ref.update(o);admin()}catch(e){alert('تعذر التحديث')}};
    const el=(cls,btns=[])=>{const e=document.createElement('div');e.className=cls;btns.forEach(([t,f])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;e.append(b)});return e};
    const box=document.createElement('details'),name=document.createElement('summary'),info=el(''),g=x.group==2?2:1;
-   name.textContent=x.name+(x.role=='admin'?' (مدير)':'');info.textContent='استبيانات التقرير الحالي: '+count(d.id);
+   name.textContent=x.name+(x.role=='admin'?' (مدير)':x.role=='sup'||x.role=='acc'?` (${ROLES[x.role]})`:'');info.textContent='استبيانات التقرير الحالي: '+count(d.id);
    box.className='emp';box.open=OPEN.has(d.id);box.ontoggle=()=>box.open?OPEN.add(d.id):OPEN.delete(d.id);
    const top=[[`نقل إلى المجموعة ${g==1?'ب':'أ'}`,()=>up({group:g==1?2:1})]];
    if(x.role!='admin')top.unshift([x.active?'✅ مفعّل':'⛔ موقوف',()=>up({active:!x.active})]);
    box.append(name,info,el('perm',top));
+   if(x.role!='admin'){const l=document.createElement('label'),sl=document.createElement('select');sl.append(...Object.entries(ROLES).map(([k,t])=>new Option(t,k)));sl.value=ROLES[x.role]?x.role:'emp';sl.onchange=()=>up({role:sl.value});l.append('الدور',sl);box.append(l)}
    if(x.role!='admin')box.append(el('perm',[['calc','الحاسبة'],['survey','الاستبيان'],['visit','الزيارة'],['report','التقرير']].map(([k,t])=>[`${p[k]===false?'❌':'✅'} ${t}`,()=>up({['perms.'+k]:p[k]===false})])),el('perm',[delBtn(()=>d.ref.update({deleted:true,active:false}))]));
    return box};
   EMP=()=>{$('au').replaceChildren();(GF?[GF]:[1,2]).forEach(g=>{
@@ -487,7 +493,7 @@ async function admin(){
   list();
   DATA={at,users:u.docs,sv:SV};$('pdf').disabled=false;
  }catch(e){console.warn(e);$('au').textContent='تعذر التحميل';$('as').textContent=''}
- try{
+ if(r!='acc')try{
   const v=await db.collection('visits').orderBy('at','desc').limit(200).get();
   const V=v.docs.filter(d=>!d.data().deleted);
   $('av').replaceChildren(...V.map(d=>{const x=d.data();return item(`${N[x.uid]||x.emp} ← ${x.name} - ${day(x.at)}`,x.msg,d.ref)}));
@@ -507,7 +513,7 @@ function pages(){
  const out=[],date=thursday(),M=40,W=PW-2*M,LW=90;
  for(const g of [1,2]){
   const E=DATA.users.map(d=>({id:d.id,...d.data()})).filter(u=>(u.group||1)==g)
-   .map(u=>({name:u.name,on:u.active&&!u.deleted,list:DATA.sv.filter(x=>x.uid==u.id).sort((a,b)=>a.id-b.id).map(x=>x.name)}))
+   .map(u=>({name:u.name,on:u.active&&!u.deleted&&u.role!='sup'&&u.role!='acc',list:DATA.sv.filter(x=>x.uid==u.id).sort((a,b)=>a.id-b.id).map(x=>x.name)}))
    .filter(e=>e.on||e.list.length);
   if(!E.length)continue;
   const total=E.reduce((n,e)=>n+e.list.length,0),most=Math.max(...E.map(e=>e.list.length)),cw=(W-LW)/E.length;
